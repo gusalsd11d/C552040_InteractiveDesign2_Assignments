@@ -1,14 +1,14 @@
 // =========================================================
-// [정식(일반) 모드 기본 설정 & 명조체 · 문자 QR 코드 설정]
+// [정식(일반) 모드 기본 설정 & 명조체(500 굵기) · 문자 QR 코드 설정]
 // =========================================================
 const DEMO_MODE_DEFAULT = false; // false: 정식 모드로 시작 (계정 만들기 건너뛰기 가능)
 const QR_LIB_URL =
   "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
 const MYEONGJO_FONT_URL =
-  "https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap";
+  "https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700;800&display=swap";
 const APP_FONT_FAMILY =
-  "'Nanum Myeongjo', 'AppleMyungjo', 'Batang', '바탕', serif";
-const P5_FONT_FAMILY = "Nanum Myeongjo, AppleMyungjo, Batang, serif";
+  "'Noto Serif KR', 'AppleMyungjo', 'Batang', '바탕', serif";
+const P5_FONT_FAMILY = "Noto Serif KR, AppleMyungjo, Batang, serif";
 
 let video;
 let bodyPose;
@@ -230,7 +230,7 @@ let lastVoiceRippleTime = 0;
 let voiceBoost = 0;
 
 /* =========================================================
-   명조체 웹폰트 자동 로드 (별도 다운로드 불필요)
+   명조체 웹폰트 자동 로드 (별도 다운로드 불필요 · 500~800 굵기 지원)
 ========================================================= */
 function loadMyeongjoWebFont() {
   if (document.getElementById("prayer-myeongjo-font")) return;
@@ -884,7 +884,7 @@ function gotPoses(results) {
 }
 
 /* =========================================================
-   아카이빙 · 모바일 스크롤 · 명조체 · 개신교 장식 전용 CSS 스타일
+   아카이빙 · 모바일 스크롤 · 명조체(기본 500 굵기) · 개신교 장식 전용 CSS 스타일
 ========================================================= */
 function injectShelfStyles() {
   if (document.getElementById("prayer-shelf-style")) return;
@@ -896,15 +896,18 @@ function injectShelfStyles() {
       padding: 0;
       overscroll-behavior-y: contain;
       font-family: ${APP_FONT_FAMILY};
+      font-weight: 500;
     }
     button, input, textarea, select, summary {
       font-family: ${APP_FONT_FAMILY};
+      font-weight: 500;
     }
     .prayer-scroll-overlay {
       -webkit-overflow-scrolling: touch;
       touch-action: pan-y;
       overscroll-behavior-y: contain;
       font-family: ${APP_FONT_FAMILY};
+      font-weight: 500;
     }
     .sanctuary-emblem-wrap {
       display: flex;
@@ -1207,6 +1210,7 @@ function createAccountOverlay() {
     boxSizing: "border-box",
     zIndex: "105",
     fontFamily: APP_FONT_FAMILY,
+    fontWeight: "500",
   });
 
   accountOverlay.innerHTML = `
@@ -1226,7 +1230,7 @@ function createAccountOverlay() {
           ${getProtestantCrossSVG(52, "#4f2e19")}
         </div>
         <h2 id="acc-title" style="margin: 0 0 6px; font-size: 23px; font-weight: 800; color: #2b1a10;">내 계정 만들기</h2>
-        <p style="margin: 0; font-size: 13px; color: #523927; line-height: 1.55;">
+        <p style="margin: 0; font-size: 13px; font-weight: 500; color: #523927; line-height: 1.55;">
           기도를 전할 때 표시될 내 이름과 연락처를 저장해 주세요.<br>
           지금은 건너뛰고 나중에 홈 화면에서 설정할 수도 있습니다.
         </p>
@@ -1235,11 +1239,11 @@ function createAccountOverlay() {
       <div style="background: #fffdf9; border: 1px solid #d4bfa7; border-radius: 18px; padding: 18px; box-shadow: 0 6px 18px rgba(68,44,24,0.1); margin-bottom: 16px;">
         <label style="display: block; font-size: 13px; font-weight: bold; color: #4a3222; margin-bottom: 6px;">내 이름 또는 별명 *</label>
         <input id="acc-name-input" type="text" placeholder="예: 민수, 엄마, 지민"
-          style="width: 100%; box-sizing: border-box; padding: 12px; border: 1.5px solid #dfd0bf; border-radius: 12px; font-size: 15px; background: #faf5ef; color: #3b281c; margin-bottom: 14px;">
+          style="width: 100%; box-sizing: border-box; padding: 12px; border: 1.5px solid #dfd0bf; border-radius: 12px; font-size: 15px; font-weight: 500; background: #faf5ef; color: #3b281c; margin-bottom: 14px;">
 
         <label style="display: block; font-size: 13px; font-weight: bold; color: #4a3222; margin-bottom: 6px;">내 연락처 (선택 · 전화번호/이메일/카톡ID)</label>
         <input id="acc-contact-input" type="text" placeholder="예: 010-1234-5678 또는 이메일/카톡ID"
-          style="width: 100%; box-sizing: border-box; padding: 12px; border: 1.5px solid #dfd0bf; border-radius: 12px; font-size: 15px; background: #faf5ef; color: #3b281c; margin-bottom: 16px;">
+          style="width: 100%; box-sizing: border-box; padding: 12px; border: 1.5px solid #dfd0bf; border-radius: 12px; font-size: 15px; font-weight: 500; background: #faf5ef; color: #3b281c; margin-bottom: 16px;">
 
         <div style="background: #f5ebe0; border: 1px solid #e2d0bd; border-radius: 12px; padding: 12px;">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">
@@ -1249,10 +1253,10 @@ function createAccountOverlay() {
               구절 읽어보기
             </button>
           </div>
-          <div style="font-size: 12px; color: #6e523e; line-height: 1.45; margin-bottom: 4px;">
+          <div style="font-size: 12px; font-weight: 500; color: #6e523e; line-height: 1.45; margin-bottom: 4px;">
             "항상 기뻐하라 쉬지 말고 기도하라 범사에 감사하라"
           </div>
-          <div id="acc-voice-status" style="font-size: 11px; color: #8c725e; min-height: 15px;">
+          <div id="acc-voice-status" style="font-size: 11px; font-weight: 500; color: #8c725e; min-height: 15px;">
             기도할 때 마이크가 내 목소리를 잘 인식하는지 미리 확인해 볼 수 있습니다.
           </div>
         </div>
@@ -1275,7 +1279,7 @@ function createAccountOverlay() {
 
       <div style="text-align: center; margin-top: 6px;">
         <button id="acc-demo-switch-btn" type="button"
-          style="background: transparent; border: none; color: #594130; font-size: 12px; text-decoration: underline; cursor: pointer; padding: 4px;">
+          style="background: transparent; border: none; color: #594130; font-size: 12px; font-weight: 500; text-decoration: underline; cursor: pointer; padding: 4px;">
           체험 모드로 전환하기
         </button>
       </div>
@@ -1441,6 +1445,7 @@ function createContactsOverlay() {
     boxSizing: "border-box",
     zIndex: "106",
     fontFamily: APP_FONT_FAMILY,
+    fontWeight: "500",
   });
 
   contactsOverlay.innerHTML = `
@@ -1456,7 +1461,7 @@ function createContactsOverlay() {
       </div>
 
       <h2 style="margin: 0 0 6px; font-size: 22px; font-weight: 800; color: #2b1a10;">기도를 전할 분들 등록</h2>
-      <p style="margin: 0 0 16px; font-size: 13px; color: #523927; line-height: 1.5;">
+      <p style="margin: 0 0 16px; font-size: 13px; font-weight: 500; color: #523927; line-height: 1.5;">
         가족·친구의 이름과 연락처를 등록하면 기도 중 언급된 상대를 자동으로 찾고 전송 창에 연락처가 채워집니다.<br>
         본인 연락처가 없다면 보호자 연락처를 입력해도 됩니다.
       </p>
@@ -1465,30 +1470,30 @@ function createContactsOverlay() {
         <label style="display: block; font-size: 13px; font-weight: bold; color: #4a3222; margin-bottom: 6px;">이름 또는 호칭 *</label>
         <div style="display: flex; gap: 8px; margin-bottom: 8px;">
           <input id="ct-name-input" type="text" placeholder="예: 엄마, 이모님, 민수"
-            style="flex: 1; min-width: 0; padding: 10px 12px; border: 1.5px solid #dfd0bf; border-radius: 10px; font-size: 14px; background: #faf5ef; color: #3b281c;">
+            style="flex: 1; min-width: 0; padding: 10px 12px; border: 1.5px solid #dfd0bf; border-radius: 10px; font-size: 14px; font-weight: 500; background: #faf5ef; color: #3b281c;">
           <button id="ct-pronounce-btn" type="button"
             style="padding: 10px 11px; background: #efe3d6; color: #5c3d28; border: 1px solid #d9c5b2; border-radius: 10px; font-size: 12px; font-weight: bold; cursor: pointer; white-space: nowrap;">
             🎤 발음해보기
           </button>
         </div>
-        <div id="ct-pronounce-status" style="font-size: 11px; color: #8c725e; margin-bottom: 12px; min-height: 15px;">
+        <div id="ct-pronounce-status" style="font-size: 11px; font-weight: 500; color: #8c725e; margin-bottom: 12px; min-height: 15px;">
           '발음해보기'로 이름을 말해 두면 기도할 때 인식 정확도가 높아집니다.
         </div>
 
         <label style="display: block; font-size: 13px; font-weight: bold; color: #4a3222; margin-bottom: 6px;">전화번호 (선택 · 보호자 가능)</label>
         <input id="ct-phone-input" type="tel" placeholder="예: 010-1234-5678"
-          style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #dfd0bf; border-radius: 10px; font-size: 14px; background: #faf5ef; color: #3b281c; margin-bottom: 10px;">
+          style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #dfd0bf; border-radius: 10px; font-size: 14px; font-weight: 500; background: #faf5ef; color: #3b281c; margin-bottom: 10px;">
 
         <div style="display: flex; gap: 8px; margin-bottom: 12px;">
           <div style="flex: 1;">
             <label style="display: block; font-size: 12px; font-weight: bold; color: #5e4738; margin-bottom: 4px;">카톡 계정 (선택)</label>
             <input id="ct-kakao-input" type="text" placeholder="카톡 ID 또는 이름"
-              style="width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #dfd0bf; border-radius: 10px; font-size: 13px; background: #faf5ef; color: #3b281c;">
+              style="width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #dfd0bf; border-radius: 10px; font-size: 13px; font-weight: 500; background: #faf5ef; color: #3b281c;">
           </div>
           <div style="flex: 1;">
             <label style="display: block; font-size: 12px; font-weight: bold; color: #5e4738; margin-bottom: 4px;">이메일 (선택)</label>
             <input id="ct-email-input" type="email" placeholder="mom@email.com"
-              style="width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #dfd0bf; border-radius: 10px; font-size: 13px; background: #faf5ef; color: #3b281c;">
+              style="width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #dfd0bf; border-radius: 10px; font-size: 13px; font-weight: 500; background: #faf5ef; color: #3b281c;">
           </div>
         </div>
 
@@ -1714,7 +1719,7 @@ function renderContactsList() {
   if (savedContacts.length === 0) {
     const empty = document.createElement("div");
     empty.style.cssText =
-      "padding: 20px; text-align: center; background: #fffdf9; border: 1.5px dashed #c9b095; border-radius: 14px; font-size: 13px; color: #755d4c;";
+      "padding: 20px; text-align: center; background: #fffdf9; border: 1.5px dashed #c9b095; border-radius: 14px; font-size: 13px; font-weight: 500; color: #755d4c;";
     empty.textContent =
       "아직 등록된 연락처가 없습니다. 나중에 홈 화면에서도 언제든 추가·수정할 수 있습니다.";
     listEl.appendChild(empty);
@@ -1744,7 +1749,7 @@ function renderContactsList() {
 
     const detailEl = document.createElement("div");
     detailEl.style.cssText =
-      "font-size: 12px; color: #755d4c; word-break: break-all;";
+      "font-size: 12px; font-weight: 500; color: #755d4c; word-break: break-all;";
     detailEl.textContent = details.join(" · ") || "이름만 등록됨";
 
     infoWrap.appendChild(nameRow);
@@ -2725,7 +2730,7 @@ function updateArchivedSummary(recordId, newSummary) {
 }
 
 /* =========================================================
-   기도 카드 이미지(.png) 생성 및 저장 (명조체 적용)
+   기도 카드 이미지(.png) 생성 및 저장 (명조체 500 굵기 적용)
 ========================================================= */
 function wrapCanvasText(ctx, text, maxWidth) {
   const lines = [];
@@ -2797,7 +2802,7 @@ function downloadPrayerCardImage(record, customSummary) {
   ctx.fillText("디지털 기도 천사", c.width / 2, 268);
 
   ctx.fillStyle = "#8c725e";
-  ctx.font = `18px ${APP_FONT_FAMILY}`;
+  ctx.font = `500 18px ${APP_FONT_FAMILY}`;
   ctx.fillText(record.recordedAtLabel || "", c.width / 2, 302);
 
   ctx.fillStyle = "#3b281c";
@@ -2820,7 +2825,7 @@ function downloadPrayerCardImage(record, customSummary) {
 
   ctx.fillStyle = "#3b281c";
   ctx.textAlign = "left";
-  ctx.font = `23px ${APP_FONT_FAMILY}`;
+  ctx.font = `500 23px ${APP_FONT_FAMILY}`;
   const bodyLines = wrapCanvasText(
     ctx,
     customSummary || record.summary,
@@ -2834,7 +2839,7 @@ function downloadPrayerCardImage(record, customSummary) {
 
   ctx.textAlign = "center";
   ctx.fillStyle = "#8c725e";
-  ctx.font = `18px ${APP_FONT_FAMILY}`;
+  ctx.font = `500 18px ${APP_FONT_FAMILY}`;
   ctx.fillText(
     "전달하지 못했던 따뜻한 기도 마음을 담았습니다",
     c.width / 2,
@@ -2884,6 +2889,7 @@ function createShareOverlay() {
     boxSizing: "border-box",
     zIndex: "150",
     fontFamily: APP_FONT_FAMILY,
+    fontWeight: "500",
     overflowY: "auto",
   });
 
@@ -2891,11 +2897,11 @@ function createShareOverlay() {
     <div style="width: 100%; max-width: 440px; margin: auto 0; background: #faf5ef; color: #3b281c; border-radius: 20px; padding: 20px 18px; box-shadow: 0 14px 36px rgba(32,20,12,0.42); text-align: center; max-height: 92vh; overflow-y: auto; border: 1px solid #e4d4c3;">
       <div style="font-size: 30px; margin-bottom: 2px;">❤️</div>
       <h3 id="s-title" style="margin: 0 0 5px; font-size: 18px; font-weight: 800; color: #3b281c;">기도하는 마음 보내기</h3>
-      <p id="s-subtitle" style="margin: 0 0 12px; font-size: 12px; color: #7b6250; line-height: 1.45;"></p>
+      <p id="s-subtitle" style="margin: 0 0 12px; font-size: 12px; font-weight: 500; color: #7b6250; line-height: 1.45;"></p>
 
       <!-- 일반 모드에서 등록된 연락처 빠른 선택 칩 -->
       <div id="s-contact-chips" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 10px;"></div>
-      <div id="s-kakao-guide" style="display: none; background: #f3e8dc; border: 1px solid #decbb8; border-radius: 10px; padding: 8px 10px; font-size: 12px; color: #5c3d28; margin-bottom: 10px; text-align: left;"></div>
+      <div id="s-kakao-guide" style="display: none; background: #f3e8dc; border: 1px solid #decbb8; border-radius: 10px; padding: 8px 10px; font-size: 12px; font-weight: 500; color: #5c3d28; margin-bottom: 10px; text-align: left;"></div>
 
       <!-- 받는 전화번호 / 이메일 입력 (창을 닫으면 임시 입력값 즉시 초기화) -->
       <div style="display: flex; gap: 6px; margin-bottom: 10px; text-align: left;">
@@ -2904,14 +2910,14 @@ function createShareOverlay() {
             📱 문자 받을 번호
           </label>
           <input id="s-phone-input" type="tel" autocomplete="off" placeholder="010-1234-5678"
-            style="width: 100%; box-sizing: border-box; padding: 10px; border: 1.5px solid #d9c5b2; border-radius: 10px; font-size: 13px; background: #fffdf9; color: #3b281c;">
+            style="width: 100%; box-sizing: border-box; padding: 10px; border: 1.5px solid #d9c5b2; border-radius: 10px; font-size: 13px; font-weight: 500; background: #fffdf9; color: #3b281c;">
         </div>
         <div style="flex: 1; min-width: 0;">
           <label style="display: block; font-size: 11.5px; font-weight: bold; color: #5c3d28; margin-bottom: 4px;">
             📧 이메일 주소
           </label>
           <input id="s-email-input" type="email" autocomplete="off" placeholder="email@example.com"
-            style="width: 100%; box-sizing: border-box; padding: 10px; border: 1.5px solid #d9c5b2; border-radius: 10px; font-size: 13px; background: #fffdf9; color: #3b281c;">
+            style="width: 100%; box-sizing: border-box; padding: 10px; border: 1.5px solid #d9c5b2; border-radius: 10px; font-size: 13px; font-weight: 500; background: #fffdf9; color: #3b281c;">
         </div>
       </div>
 
@@ -2930,7 +2936,7 @@ function createShareOverlay() {
           ✏️ 전송될 기도 문구
         </label>
         <textarea id="s-message-box" rows="4"
-          style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1.5px solid #dfd0bf; border-radius: 12px; font-size: 13.5px; line-height: 1.5; color: #3b281c; background: #fffdf9; resize: vertical; font-family: inherit;"></textarea>
+          style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1.5px solid #dfd0bf; border-radius: 12px; font-size: 13.5px; font-weight: 500; line-height: 1.5; color: #3b281c; background: #fffdf9; resize: vertical; font-family: inherit;"></textarea>
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px;">
@@ -3216,7 +3222,7 @@ function openShareModal(record) {
 }
 
 /* =========================================================
-   화면 상단 안내 바 & 실시간 녹음 자막 UI (명조체 적용)
+   화면 상단 안내 바 & 실시간 녹음 자막 UI (명조체 500 굵기 적용)
 ========================================================= */
 function drawUI() {
   let barHeight = 68;
@@ -3318,7 +3324,7 @@ function drawUI() {
 }
 
 /* =========================================================
-   초기 시작 화면 (홈 · 모바일 터치 스크롤 + 큰 십자가 + 야고보서 5:16 + 명조체)
+   초기 시작 화면 (홈 · 모바일 터치 스크롤 + 큰 십자가 + 야고보서 5:16 + 명조체 500)
 ========================================================= */
 function getMobileWarningMessage() {
   if (!IS_SECURE_CONTEXT) {
@@ -3349,12 +3355,13 @@ function createHomeOverlay() {
     boxSizing: "border-box",
     zIndex: "100",
     fontFamily: APP_FONT_FAMILY,
+    fontWeight: "500",
     overflowY: "auto",
   });
 
   const warnMsg = getMobileWarningMessage();
   const warnHtml = warnMsg
-    ? `<div style="background: #f5e6cf; color: #6b441e; border: 1px solid #c9a77a; border-radius: 12px; padding: 10px 12px; font-size: 12px; line-height: 1.45; text-align: left; margin-bottom: 14px;">${warnMsg}</div>`
+    ? `<div style="background: #f5e6cf; color: #6b441e; border: 1px solid #c9a77a; border-radius: 12px; padding: 10px 12px; font-size: 12px; font-weight: 500; line-height: 1.45; text-align: left; margin-bottom: 14px;">${warnMsg}</div>`
     : "";
 
   homeOverlay.innerHTML = `
@@ -3388,7 +3395,7 @@ function createHomeOverlay() {
       <div class="sanctuary-divider">✚</div>
 
       <!-- 야고보서 5장 16절 -->
-      <p style="margin: 0 0 18px; font-size: 13px; color: #442d1d; line-height: 1.65; word-break: keep-all;">
+      <p style="margin: 0 0 18px; font-size: 13px; font-weight: 500; color: #442d1d; line-height: 1.65; word-break: keep-all;">
         "그러므로 너희 죄를 서로 고백하며 병이 낫기를 위하여 서로 기도하라 의인의 간구는 역사하는 힘이 큼이니라"
         <span style="display: block; margin-top: 5px; font-size: 11.5px; font-weight: bold; color: #633e22;">
           — 야고보서 5장 16절
@@ -3399,7 +3406,7 @@ function createHomeOverlay() {
       <div id="h-demo-name-wrap" style="display: none; background: #fdf8f0; border: 1px solid #cbb194; border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; text-align: left;">
         <label style="display: block; font-size: 12px; font-weight: bold; color: #5c3d28; margin-bottom: 6px;">체험 별명 (선반 하트 아래에 표시 · 비워두면 '체험자')</label>
         <input id="h-demo-name-input" type="text" autocomplete="off" placeholder="예: 지민, 토끼, 홍길동"
-          style="width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid #d4bea5; border-radius: 10px; font-size: 14px; background: #faf5ef; color: #3b281c;">
+          style="width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid #d4bea5; border-radius: 10px; font-size: 14px; font-weight: 500; background: #faf5ef; color: #3b281c;">
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 10px;">
@@ -3438,7 +3445,7 @@ function createHomeOverlay() {
           모션 인식 준비 중...
         </div>
         <button id="h-mode-toggle-btn" type="button"
-          style="background: transparent; border: none; color: #594130; font-size: 12px; text-decoration: underline; cursor: pointer; padding: 4px;">
+          style="background: transparent; border: none; color: #594130; font-size: 12px; font-weight: 500; text-decoration: underline; cursor: pointer; padding: 4px;">
           체험 모드(사전 설정 생략)로 전환
         </button>
       </div>
@@ -3544,6 +3551,7 @@ function createArchiveOverlay() {
     boxSizing: "border-box",
     zIndex: "110",
     fontFamily: APP_FONT_FAMILY,
+    fontWeight: "500",
   });
 
   archiveOverlay.innerHTML = `
@@ -3569,7 +3577,7 @@ function createArchiveOverlay() {
           ❤️ 0개 보관 중
         </div>
 
-        <p id="a-desc" style="margin: 0; font-size: 13px; color: #442d1d; line-height: 1.65; word-break: keep-all;">
+        <p id="a-desc" style="margin: 0; font-size: 13px; font-weight: 500; color: #442d1d; line-height: 1.65; word-break: keep-all;">
           "욥이 그의 친구들을 위하여 기도할 때 여호와께서 욥의 곤경을 돌이키시고 여호와께서 욥에게 이전 모든 소유보다 갑절이나 주신지라"
           <span style="display: block; margin-top: 5px; font-size: 11.5px; font-weight: bold; color: #633e22;">
             — 욥기 42장 10절
@@ -3581,7 +3589,7 @@ function createArchiveOverlay() {
 
       <div id="a-clear-all-wrap" style="display: none; text-align: center; margin-top: 24px;">
         <button id="a-clear-all-btn" type="button"
-          style="background: transparent; border: none; color: #594130; font-size: 12px; text-decoration: underline; cursor: pointer; padding: 6px;">
+          style="background: transparent; border: none; color: #594130; font-size: 12px; font-weight: 500; text-decoration: underline; cursor: pointer; padding: 6px;">
           선반 전체 비우기 (전시 종료 후)
         </button>
       </div>
@@ -3726,23 +3734,24 @@ function createArchiveDetailOverlay() {
     boxSizing: "border-box",
     zIndex: "130",
     fontFamily: APP_FONT_FAMILY,
+    fontWeight: "500",
     overflowY: "auto",
   });
 
   archiveDetailOverlay.innerHTML = `
     <div style="width: 100%; max-width: 420px; margin: auto 0; background: linear-gradient(180deg, #4a3020 0%, #342014 100%); color: #fbf3e8; border-radius: 20px; padding: 24px 20px; box-shadow: 0 16px 40px rgba(14, 7, 3, 0.58); text-align: center; max-height: 88vh; overflow-y: auto; border: 1.5px solid #7d593e;">
       <div id="ad-heart" style="font-size: 42px; margin-bottom: 4px; filter: drop-shadow(0 3px 8px rgba(0,0,0,0.35));">❤️</div>
-      <div id="ad-time" style="font-size: 12px; color: #d8bfa4; margin-bottom: 10px;"></div>
+      <div id="ad-time" style="font-size: 12px; font-weight: 500; color: #d8bfa4; margin-bottom: 10px;"></div>
       <div id="ad-header" style="font-size: 18px; font-weight: bold; margin-bottom: 12px; line-height: 1.4; color: #fff6e8;"></div>
 
       <div id="ad-tags" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 16px;"></div>
 
       <!-- 기도문이 나오는 부분: 따뜻한 노란 양피지 톤 -->
-      <div id="ad-summary" style="background: linear-gradient(180deg, #fff9de 0%, #fcebba 100%); border: 1.5px solid #d9b462; border-radius: 14px; padding: 18px 16px; font-size: 15.5px; line-height: 1.65; text-align: left; margin-bottom: 14px; color: #2b1a0e; box-shadow: inset 0 1px 6px rgba(255, 252, 235, 0.85), 0 4px 12px rgba(18, 9, 3, 0.25);"></div>
+      <div id="ad-summary" style="background: linear-gradient(180deg, #fff9de 0%, #fcebba 100%); border: 1.5px solid #d9b462; border-radius: 14px; padding: 18px 16px; font-size: 15.5px; font-weight: 500; line-height: 1.65; text-align: left; margin-bottom: 14px; color: #2b1a0e; box-shadow: inset 0 1px 6px rgba(255, 252, 235, 0.85), 0 4px 12px rgba(18, 9, 3, 0.25);"></div>
 
       <details style="text-align: left; font-size: 12px; color: #dec7ad; margin-bottom: 16px;">
         <summary style="cursor: pointer; font-weight: bold;">녹음된 원문 보기</summary>
-        <p id="ad-raw" style="margin: 8px 0 0; line-height: 1.5; background: #2b1a10; padding: 10px; border-radius: 8px; color: #ead8c3; border: 1px solid #63442f;"></p>
+        <p id="ad-raw" style="margin: 8px 0 0; font-weight: 500; line-height: 1.5; background: #2b1a10; padding: 10px; border-radius: 8px; color: #ead8c3; border: 1px solid #63442f;"></p>
       </details>
 
       <div style="display: flex; flex-direction: column; gap: 8px;">
@@ -3853,6 +3862,7 @@ function createResultOverlay() {
     boxSizing: "border-box",
     zIndex: "120",
     fontFamily: APP_FONT_FAMILY,
+    fontWeight: "500",
     overflowY: "auto",
   });
 
@@ -3869,15 +3879,15 @@ function createResultOverlay() {
       <!-- 기도문이 나오는 부분: 따뜻한 노란 양피지 톤 -->
       <div style="text-align: left; margin-bottom: 12px;">
         <textarea id="r-summary-edit" rows="4"
-          style="width: 100%; box-sizing: border-box; background: linear-gradient(180deg, #fff9de 0%, #fcebba 100%); border: 1.5px solid #d9b462; border-radius: 14px; padding: 16px; font-size: 15.5px; line-height: 1.65; color: #2b1a0e; resize: vertical; font-family: inherit; box-shadow: inset 0 1px 6px rgba(255, 252, 235, 0.85), 0 4px 12px rgba(18, 9, 3, 0.25);"></textarea>
-        <div id="r-edit-hint" style="font-size: 11px; color: #d8bfa4; margin-top: 5px; text-align: right;">
+          style="width: 100%; box-sizing: border-box; background: linear-gradient(180deg, #fff9de 0%, #fcebba 100%); border: 1.5px solid #d9b462; border-radius: 14px; padding: 16px; font-size: 15.5px; font-weight: 500; line-height: 1.65; color: #2b1a0e; resize: vertical; font-family: inherit; box-shadow: inset 0 1px 6px rgba(255, 252, 235, 0.85), 0 4px 12px rgba(18, 9, 3, 0.25);"></textarea>
+        <div id="r-edit-hint" style="font-size: 11px; font-weight: 500; color: #d8bfa4; margin-top: 5px; text-align: right;">
           오타가 있으면 위 요약문을 직접 눌러 수정할 수 있습니다 (자동 저장)
         </div>
       </div>
 
       <details style="text-align: left; font-size: 12px; color: #dec7ad; margin-bottom: 16px;">
         <summary style="cursor: pointer; font-weight: bold;">녹음된 원문 보기</summary>
-        <p id="r-raw" style="margin: 8px 0 0; line-height: 1.5; background: #2b1a10; padding: 10px; border-radius: 8px; color: #ead8c3; border: 1px solid #63442f;"></p>
+        <p id="r-raw" style="margin: 8px 0 0; font-weight: 500; line-height: 1.5; background: #2b1a10; padding: 10px; border-radius: 8px; color: #ead8c3; border: 1px solid #63442f;"></p>
       </details>
 
       <div id="r-send-prompt" style="background: #3d2618; border: 1px solid #6f4d35; border-radius: 14px; padding: 14px; margin-bottom: 14px;">
