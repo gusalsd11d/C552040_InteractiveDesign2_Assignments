@@ -1,9 +1,14 @@
 // =========================================================
-// [정식(일반) 모드 기본 설정 & 문자 QR 코드 설정]
+// [정식(일반) 모드 기본 설정 & 명조체 · 문자 QR 코드 설정]
 // =========================================================
 const DEMO_MODE_DEFAULT = false; // false: 정식 모드로 시작 (계정 만들기 건너뛰기 가능)
 const QR_LIB_URL =
   "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
+const MYEONGJO_FONT_URL =
+  "https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap";
+const APP_FONT_FAMILY =
+  "'Nanum Myeongjo', 'AppleMyungjo', 'Batang', '바탕', serif";
+const P5_FONT_FAMILY = "Nanum Myeongjo, AppleMyungjo, Batang, serif";
 
 let video;
 let bodyPose;
@@ -225,7 +230,20 @@ let lastVoiceRippleTime = 0;
 let voiceBoost = 0;
 
 /* =========================================================
-   개신교 상징 SVG 그래픽 (빛줄기 제거 · 더 큰 십자가 · 천사 날개 · 천사 실루엣)
+   명조체 웹폰트 자동 로드 (별도 다운로드 불필요)
+========================================================= */
+function loadMyeongjoWebFont() {
+  if (document.getElementById("prayer-myeongjo-font")) return;
+  const link = document.createElement("link");
+  link.id = "prayer-myeongjo-font";
+  link.rel = "stylesheet";
+  link.href = MYEONGJO_FONT_URL;
+  document.head.appendChild(link);
+}
+
+/* =========================================================
+   개신교 상징 & 이타심 SVG 그래픽
+   (큰 십자가 · 천사 날개 · 천사 실루엣 · 파랑/보라 소매의 두 손과 하트)
 ========================================================= */
 function getProtestantCrossSVG(size = 96, color = "#4f2e19") {
   return `
@@ -274,10 +292,51 @@ function getAngelSilhouettesSVG() {
   `;
 }
 
+// 이타심을 상징하는 두 손(파란 소매 · 보라 소매)이 하트를 감싸 안은 일러스트
+function getHandsHoldingHeartSVG() {
+  return `
+    <svg width="118" height="74" viewBox="0 0 120 74" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <!-- 하트 위 은은한 온기 빛 -->
+      <g stroke="#b88446" stroke-width="1.7" stroke-linecap="round" opacity="0.72">
+        <line x1="60" y1="3.5" x2="60" y2="7.5" />
+        <line x1="47" y1="6.5" x2="49.5" y2="9.8" />
+        <line x1="73" y1="6.5" x2="70.5" y2="9.8" />
+      </g>
+
+      <!-- 가운데 빨간 하트 -->
+      <path d="M60 46.5C60 46.5 40.5 34.8 40.5 22.5C40.5 16.6 45.1 12.2 50.8 12.2C54.7 12.2 58.1 14.3 60 17.5C61.9 14.3 65.3 12.2 69.2 12.2C74.9 12.2 79.5 16.6 79.5 22.5C79.5 34.8 60 46.5 60 46.5Z"
+        fill="#d94848" stroke="#7a2424" stroke-width="1.6" stroke-linejoin="round" />
+      <path d="M46.5 19.5C46.5 17.4 48.2 15.8 50.3 15.8" stroke="#ffd6d6" stroke-width="1.9" stroke-linecap="round" />
+
+      <!-- 왼손 (하트 아래를 감싸 받치는 손) -->
+      <path d="M25 43.5C32 42.2 40 44.5 48.5 48.2C53.5 50.4 57.5 52.5 59.5 54.5C55.2 57.6 48 58.6 39.5 56.5C32.5 54.8 26.5 51.8 22.5 49.5Z"
+        fill="#f7dec8" stroke="#7a5236" stroke-width="1.5" stroke-linejoin="round" />
+      <path d="M31 40.5C37 37.8 43.5 39.2 49 43" stroke="#7a5236" stroke-width="1.4" stroke-linecap="round" />
+
+      <!-- 오른손 (하트 아래를 마주 감싸 받치는 손) -->
+      <path d="M95 43.5C88 42.2 80 44.5 71.5 48.2C66.5 50.4 62.5 52.5 60.5 54.5C64.8 57.6 72 58.6 80.5 56.5C87.5 54.8 93.5 51.8 97.5 49.5Z"
+        fill="#f7dec8" stroke="#7a5236" stroke-width="1.5" stroke-linejoin="round" />
+      <path d="M89 40.5C83 37.8 76.5 39.2 71 43" stroke="#7a5236" stroke-width="1.4" stroke-linecap="round" />
+
+      <!-- 왼쪽 소매: 파란색 -->
+      <path d="M4 54.5L24.5 41L31 53.5L11 69Z"
+        fill="#3a6ea5" stroke="#224469" stroke-width="1.6" stroke-linejoin="round" />
+      <path d="M21.5 43.2L27.5 55" stroke="#dceaff" stroke-width="2.2" stroke-linecap="round" />
+
+      <!-- 오른쪽 소매: 보라색 -->
+      <path d="M116 54.5L95.5 41L89 53.5L109 69Z"
+        fill="#734b94" stroke="#462a5e" stroke-width="1.6" stroke-linejoin="round" />
+      <path d="M98.5 43.2L92.5 55" stroke="#f0e0ff" stroke-width="2.2" stroke-linecap="round" />
+    </svg>
+  `;
+}
+
 async function setup() {
   createCanvas(windowWidth, windowHeight);
 
+  loadMyeongjoWebFont();
   injectShelfStyles();
+  textFont(P5_FONT_FAMILY);
 
   // 브라우저 내부 QR 생성 스크립트 미리 로드
   ensureQRLibraryLoaded();
@@ -298,6 +357,7 @@ async function setup() {
 
   micFallbackButton = createButton("🎤 터치해 녹음 시작");
   micFallbackButton.size(200, 44);
+  micFallbackButton.style("font-family", APP_FONT_FAMILY);
   micFallbackButton.style("font-size", "14px");
   micFallbackButton.style("font-weight", "bold");
   micFallbackButton.style("background-color", "#7c5338");
@@ -320,6 +380,7 @@ async function setup() {
   });
 
   homeNavBtn = createButton("← 홈");
+  homeNavBtn.style("font-family", APP_FONT_FAMILY);
   homeNavBtn.style("padding", "8px 14px");
   homeNavBtn.style("font-size", "13px");
   homeNavBtn.style("font-weight", "bold");
@@ -367,6 +428,24 @@ async function setup() {
   } catch (err) {
     console.error("모델 로드 오류:", err);
   }
+}
+
+/* =========================================================
+   모바일 터치 스크롤 허용 (p5.js 기본 touchmove 차단 해제)
+========================================================= */
+function touchMoved() {
+  if (
+    appStep === "home" ||
+    appStep === "archive" ||
+    appStep === "account" ||
+    appStep === "contacts" ||
+    appStep === "result" ||
+    (shareOverlay && shareOverlay.style.display === "flex") ||
+    (archiveDetailOverlay && archiveDetailOverlay.style.display === "flex")
+  ) {
+    return true;
+  }
+  return false;
 }
 
 /* =========================================================
@@ -759,6 +838,7 @@ function tryStartPoseDetection() {
 
 function styleActionButton(btn, bgColor) {
   btn.size(160, 52);
+  btn.style("font-family", APP_FONT_FAMILY);
   btn.style("font-size", "18px");
   btn.style("font-weight", "bold");
   btn.style("background-color", bgColor);
@@ -804,13 +884,28 @@ function gotPoses(results) {
 }
 
 /* =========================================================
-   아카이빙(큰 하트 · 작은 그림자 · 큰 시간표) & 개신교 장식 전용 CSS 스타일
+   아카이빙 · 모바일 스크롤 · 명조체 · 개신교 장식 전용 CSS 스타일
 ========================================================= */
 function injectShelfStyles() {
   if (document.getElementById("prayer-shelf-style")) return;
   const style = document.createElement("style");
   style.id = "prayer-shelf-style";
   style.textContent = `
+    html, body {
+      margin: 0;
+      padding: 0;
+      overscroll-behavior-y: contain;
+      font-family: ${APP_FONT_FAMILY};
+    }
+    button, input, textarea, select, summary {
+      font-family: ${APP_FONT_FAMILY};
+    }
+    .prayer-scroll-overlay {
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      overscroll-behavior-y: contain;
+      font-family: ${APP_FONT_FAMILY};
+    }
     .sanctuary-emblem-wrap {
       display: flex;
       align-items: center;
@@ -1005,7 +1100,10 @@ function goToAccountSetup(onboarding = false) {
   hideAllOverlays();
 
   populateAccountForm();
-  if (accountOverlay) accountOverlay.style.display = "flex";
+  if (accountOverlay) {
+    accountOverlay.scrollTop = 0;
+    accountOverlay.style.display = "flex";
+  }
 }
 
 function goToContactsSetup(onboarding = false) {
@@ -1020,7 +1118,10 @@ function goToContactsSetup(onboarding = false) {
 
   refreshContactsScreenHeader();
   renderContactsList();
-  if (contactsOverlay) contactsOverlay.style.display = "flex";
+  if (contactsOverlay) {
+    contactsOverlay.scrollTop = 0;
+    contactsOverlay.style.display = "flex";
+  }
 }
 
 function goToHome() {
@@ -1039,7 +1140,10 @@ function goToHome() {
 
   updateHomeStats();
   updateHomeModelStatus();
-  if (homeOverlay) homeOverlay.style.display = "flex";
+  if (homeOverlay) {
+    homeOverlay.scrollTop = 0;
+    homeOverlay.style.display = "flex";
+  }
 }
 
 function goToCameraPose() {
@@ -1078,7 +1182,10 @@ function goToArchive() {
   hideAllOverlays();
 
   renderArchiveList();
-  if (archiveOverlay) archiveOverlay.style.display = "flex";
+  if (archiveOverlay) {
+    archiveOverlay.scrollTop = 0;
+    archiveOverlay.style.display = "flex";
+  }
 }
 
 /* =========================================================
@@ -1086,6 +1193,7 @@ function goToArchive() {
 ========================================================= */
 function createAccountOverlay() {
   accountOverlay = document.createElement("div");
+  accountOverlay.className = "prayer-scroll-overlay";
   Object.assign(accountOverlay.style, {
     position: "fixed",
     inset: "0",
@@ -1095,10 +1203,10 @@ function createAccountOverlay() {
     flexDirection: "column",
     alignItems: "center",
     overflowY: "auto",
-    padding: "24px 18px 40px",
+    padding: "24px 18px 48px",
     boxSizing: "border-box",
     zIndex: "105",
-    fontFamily: "sans-serif",
+    fontFamily: APP_FONT_FAMILY,
   });
 
   accountOverlay.innerHTML = `
@@ -1319,6 +1427,7 @@ function populateAccountForm() {
 ========================================================= */
 function createContactsOverlay() {
   contactsOverlay = document.createElement("div");
+  contactsOverlay.className = "prayer-scroll-overlay";
   Object.assign(contactsOverlay.style, {
     position: "fixed",
     inset: "0",
@@ -1328,10 +1437,10 @@ function createContactsOverlay() {
     flexDirection: "column",
     alignItems: "center",
     overflowY: "auto",
-    padding: "20px 16px 44px",
+    padding: "20px 16px 48px",
     boxSizing: "border-box",
     zIndex: "106",
-    fontFamily: "sans-serif",
+    fontFamily: APP_FONT_FAMILY,
   });
 
   contactsOverlay.innerHTML = `
@@ -2144,6 +2253,7 @@ function drawHeartbeatRippleEffect(isAnalyzing) {
     !hasDetectedAnyVoice
   ) {
     fill(245, 228, 210, 220);
+    textFont(P5_FONT_FAMILY);
     textAlign(CENTER, CENTER);
     textSize(13);
     text(
@@ -2615,7 +2725,7 @@ function updateArchivedSummary(recordId, newSummary) {
 }
 
 /* =========================================================
-   기도 카드 이미지(.png) 생성 및 저장
+   기도 카드 이미지(.png) 생성 및 저장 (명조체 적용)
 ========================================================= */
 function wrapCanvasText(ctx, text, maxWidth) {
   const lines = [];
@@ -2683,15 +2793,15 @@ function downloadPrayerCardImage(record, customSummary) {
   ctx.fillText("❤️", c.width / 2, 184);
 
   ctx.fillStyle = "#8c5e3c";
-  ctx.font = "bold 22px sans-serif";
+  ctx.font = `700 22px ${APP_FONT_FAMILY}`;
   ctx.fillText("디지털 기도 천사", c.width / 2, 268);
 
   ctx.fillStyle = "#8c725e";
-  ctx.font = "18px sans-serif";
+  ctx.font = `18px ${APP_FONT_FAMILY}`;
   ctx.fillText(record.recordedAtLabel || "", c.width / 2, 302);
 
   ctx.fillStyle = "#3b281c";
-  ctx.font = "bold 28px sans-serif";
+  ctx.font = `700 28px ${APP_FONT_FAMILY}`;
   const headerLines = wrapCanvasText(ctx, record.header, c.width - 170);
   let y = 368;
   headerLines.forEach((ln) => {
@@ -2710,7 +2820,7 @@ function downloadPrayerCardImage(record, customSummary) {
 
   ctx.fillStyle = "#3b281c";
   ctx.textAlign = "left";
-  ctx.font = "23px sans-serif";
+  ctx.font = `23px ${APP_FONT_FAMILY}`;
   const bodyLines = wrapCanvasText(
     ctx,
     customSummary || record.summary,
@@ -2724,7 +2834,7 @@ function downloadPrayerCardImage(record, customSummary) {
 
   ctx.textAlign = "center";
   ctx.fillStyle = "#8c725e";
-  ctx.font = "18px sans-serif";
+  ctx.font = `18px ${APP_FONT_FAMILY}`;
   ctx.fillText(
     "전달하지 못했던 따뜻한 기도 마음을 담았습니다",
     c.width / 2,
@@ -2762,6 +2872,7 @@ async function copyTextToClipboard(text) {
 
 function createShareOverlay() {
   shareOverlay = document.createElement("div");
+  shareOverlay.className = "prayer-scroll-overlay";
   Object.assign(shareOverlay.style, {
     position: "fixed",
     inset: "0",
@@ -2772,11 +2883,12 @@ function createShareOverlay() {
     padding: "16px",
     boxSizing: "border-box",
     zIndex: "150",
-    fontFamily: "sans-serif",
+    fontFamily: APP_FONT_FAMILY,
+    overflowY: "auto",
   });
 
   shareOverlay.innerHTML = `
-    <div style="width: 100%; max-width: 440px; background: #faf5ef; color: #3b281c; border-radius: 20px; padding: 20px 18px; box-shadow: 0 14px 36px rgba(32,20,12,0.42); text-align: center; max-height: 92vh; overflow-y: auto; border: 1px solid #e4d4c3;">
+    <div style="width: 100%; max-width: 440px; margin: auto 0; background: #faf5ef; color: #3b281c; border-radius: 20px; padding: 20px 18px; box-shadow: 0 14px 36px rgba(32,20,12,0.42); text-align: center; max-height: 92vh; overflow-y: auto; border: 1px solid #e4d4c3;">
       <div style="font-size: 30px; margin-bottom: 2px;">❤️</div>
       <h3 id="s-title" style="margin: 0 0 5px; font-size: 18px; font-weight: 800; color: #3b281c;">기도하는 마음 보내기</h3>
       <p id="s-subtitle" style="margin: 0 0 12px; font-size: 12px; color: #7b6250; line-height: 1.45;"></p>
@@ -3104,7 +3216,7 @@ function openShareModal(record) {
 }
 
 /* =========================================================
-   화면 상단 안내 바 & 실시간 녹음 자막 UI
+   화면 상단 안내 바 & 실시간 녹음 자막 UI (명조체 적용)
 ========================================================= */
 function drawUI() {
   let barHeight = 68;
@@ -3124,6 +3236,7 @@ function drawUI() {
   }
 
   fill(250, 243, 235);
+  textFont(P5_FONT_FAMILY);
   textAlign(CENTER, CENTER);
   textSize(width < 500 ? 14 : 18);
 
@@ -3167,6 +3280,7 @@ function drawUI() {
       noStroke();
 
       fill(250, 242, 232);
+      textFont(P5_FONT_FAMILY);
       textSize(14);
       textAlign(LEFT, TOP);
       let displayStr =
@@ -3204,7 +3318,7 @@ function drawUI() {
 }
 
 /* =========================================================
-   초기 시작 화면 (홈 · 빛줄기 없는 큰 십자가 + 야고보서 5:16)
+   초기 시작 화면 (홈 · 모바일 터치 스크롤 + 큰 십자가 + 야고보서 5:16 + 명조체)
 ========================================================= */
 function getMobileWarningMessage() {
   if (!IS_SECURE_CONTEXT) {
@@ -3221,6 +3335,7 @@ function getMobileWarningMessage() {
 
 function createHomeOverlay() {
   homeOverlay = document.createElement("div");
+  homeOverlay.className = "prayer-scroll-overlay";
   Object.assign(homeOverlay.style, {
     position: "fixed",
     inset: "0",
@@ -3229,12 +3344,11 @@ function createHomeOverlay() {
     color: "#2a1a10",
     display: "none",
     flexDirection: "column",
-    justifyContent: "center",
     alignItems: "center",
-    padding: "22px 20px",
+    padding: "24px 20px 44px",
     boxSizing: "border-box",
     zIndex: "100",
-    fontFamily: "sans-serif",
+    fontFamily: APP_FONT_FAMILY,
     overflowY: "auto",
   });
 
@@ -3244,7 +3358,7 @@ function createHomeOverlay() {
     : "";
 
   homeOverlay.innerHTML = `
-    <div style="width: 100%; max-width: 400px; text-align: center;">
+    <div style="width: 100%; max-width: 400px; text-align: center; margin: auto 0;">
       ${warnHtml}
 
       <div id="h-demo-badge" style="display: none; margin-bottom: 10px;">
@@ -3274,7 +3388,7 @@ function createHomeOverlay() {
       <div class="sanctuary-divider">✚</div>
 
       <!-- 야고보서 5장 16절 -->
-      <p style="margin: 0 0 18px; font-size: 13px; color: #442d1d; line-height: 1.62; word-break: keep-all;">
+      <p style="margin: 0 0 18px; font-size: 13px; color: #442d1d; line-height: 1.65; word-break: keep-all;">
         "그러므로 너희 죄를 서로 고백하며 병이 낫기를 위하여 서로 기도하라 의인의 간구는 역사하는 힘이 큼이니라"
         <span style="display: block; margin-top: 5px; font-size: 11.5px; font-weight: bold; color: #633e22;">
           — 야고보서 5장 16절
@@ -3411,10 +3525,11 @@ function updateHomeModelStatus() {
 }
 
 /* =========================================================
-   아카이빙방 화면 (반응형 가로 확장 · 큰 하트 & 작은 그림자만 유지)
+   아카이빙방 화면 (파랑·보라 소매의 두 손과 하트 일러스트 + 반응형 가로 확장)
 ========================================================= */
 function createArchiveOverlay() {
   archiveOverlay = document.createElement("div");
+  archiveOverlay.className = "prayer-scroll-overlay";
   Object.assign(archiveOverlay.style, {
     position: "fixed",
     inset: "0",
@@ -3425,15 +3540,15 @@ function createArchiveOverlay() {
     flexDirection: "column",
     alignItems: "center",
     overflowY: "auto",
-    padding: "20px 20px 52px",
+    padding: "20px 20px 56px",
     boxSizing: "border-box",
     zIndex: "110",
-    fontFamily: "sans-serif",
+    fontFamily: APP_FONT_FAMILY,
   });
 
   archiveOverlay.innerHTML = `
     <div style="width: 100%; max-width: 1080px;">
-      <div style="display: flex; justify-content: flex-start; align-items: center; margin-bottom: 12px;">
+      <div style="display: flex; justify-content: flex-start; align-items: center; margin-bottom: 8px;">
         <button id="a-back-btn" type="button"
           style="padding: 8px 14px; background: #fffdf9; color: #4a3222; border: 1px solid #c9b095; border-radius: 12px; font-size: 13px; font-weight: bold; cursor: pointer;">
           ← 홈으로
@@ -3441,6 +3556,11 @@ function createArchiveOverlay() {
       </div>
 
       <div style="text-align: center; max-width: 540px; margin: 0 auto 24px;">
+        <!-- 두 손(파란 소매 · 보라 소매)이 하트를 감싸 안은 이타심 일러스트 -->
+        <div style="display: flex; justify-content: center; margin-bottom: 4px;">
+          ${getHandsHoldingHeartSVG()}
+        </div>
+
         <h2 style="margin: 0 0 10px; font-size: 24px; font-weight: 800; color: #2b1a10;">
           기도 하트 선반
         </h2>
@@ -3449,7 +3569,7 @@ function createArchiveOverlay() {
           ❤️ 0개 보관 중
         </div>
 
-        <p id="a-desc" style="margin: 0; font-size: 13px; color: #442d1d; line-height: 1.62; word-break: keep-all;">
+        <p id="a-desc" style="margin: 0; font-size: 13px; color: #442d1d; line-height: 1.65; word-break: keep-all;">
           "욥이 그의 친구들을 위하여 기도할 때 여호와께서 욥의 곤경을 돌이키시고 여호와께서 욥에게 이전 모든 소유보다 갑절이나 주신지라"
           <span style="display: block; margin-top: 5px; font-size: 11.5px; font-weight: bold; color: #633e22;">
             — 욥기 42장 10절
@@ -3594,6 +3714,7 @@ function renderArchiveList() {
 ========================================================= */
 function createArchiveDetailOverlay() {
   archiveDetailOverlay = document.createElement("div");
+  archiveDetailOverlay.className = "prayer-scroll-overlay";
   Object.assign(archiveDetailOverlay.style, {
     position: "fixed",
     inset: "0",
@@ -3604,11 +3725,12 @@ function createArchiveDetailOverlay() {
     padding: "20px",
     boxSizing: "border-box",
     zIndex: "130",
-    fontFamily: "sans-serif",
+    fontFamily: APP_FONT_FAMILY,
+    overflowY: "auto",
   });
 
   archiveDetailOverlay.innerHTML = `
-    <div style="width: 100%; max-width: 420px; background: linear-gradient(180deg, #4a3020 0%, #342014 100%); color: #fbf3e8; border-radius: 20px; padding: 24px 20px; box-shadow: 0 16px 40px rgba(14, 7, 3, 0.58); text-align: center; max-height: 88vh; overflow-y: auto; border: 1.5px solid #7d593e;">
+    <div style="width: 100%; max-width: 420px; margin: auto 0; background: linear-gradient(180deg, #4a3020 0%, #342014 100%); color: #fbf3e8; border-radius: 20px; padding: 24px 20px; box-shadow: 0 16px 40px rgba(14, 7, 3, 0.58); text-align: center; max-height: 88vh; overflow-y: auto; border: 1.5px solid #7d593e;">
       <div id="ad-heart" style="font-size: 42px; margin-bottom: 4px; filter: drop-shadow(0 3px 8px rgba(0,0,0,0.35));">❤️</div>
       <div id="ad-time" style="font-size: 12px; color: #d8bfa4; margin-bottom: 10px;"></div>
       <div id="ad-header" style="font-size: 18px; font-weight: bold; margin-bottom: 12px; line-height: 1.4; color: #fff6e8;"></div>
@@ -3719,6 +3841,7 @@ function openArchiveDetail(recordId) {
 ========================================================= */
 function createResultOverlay() {
   resultOverlay = document.createElement("div");
+  resultOverlay.className = "prayer-scroll-overlay";
   Object.assign(resultOverlay.style, {
     position: "fixed",
     inset: "0",
@@ -3729,11 +3852,12 @@ function createResultOverlay() {
     padding: "20px",
     boxSizing: "border-box",
     zIndex: "120",
-    fontFamily: "sans-serif",
+    fontFamily: APP_FONT_FAMILY,
+    overflowY: "auto",
   });
 
   resultOverlay.innerHTML = `
-    <div style="width: 100%; max-width: 420px; background: linear-gradient(180deg, #4a3020 0%, #342014 100%); color: #fbf3e8; border-radius: 20px; padding: 24px 20px; box-shadow: 0 16px 40px rgba(14, 7, 3, 0.58); text-align: center; max-height: 90vh; overflow-y: auto; border: 1.5px solid #7d593e;">
+    <div style="width: 100%; max-width: 420px; margin: auto 0; background: linear-gradient(180deg, #4a3020 0%, #342014 100%); color: #fbf3e8; border-radius: 20px; padding: 24px 20px; box-shadow: 0 16px 40px rgba(14, 7, 3, 0.58); text-align: center; max-height: 90vh; overflow-y: auto; border: 1.5px solid #7d593e;">
       <div style="font-size: 42px; margin-bottom: 4px; filter: drop-shadow(0 3px 8px rgba(0,0,0,0.35));">❤️</div>
       <div id="r-archive-badge" style="display: inline-block; font-size: 12px; font-weight: bold; color: #f4e4cf; background: #5b3d29; border: 1px solid #845e43; padding: 4px 11px; border-radius: 12px; margin-bottom: 10px;">
         ✓ 하트 선반에 보관되었습니다
