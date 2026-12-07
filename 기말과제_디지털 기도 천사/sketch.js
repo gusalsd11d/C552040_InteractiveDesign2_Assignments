@@ -1,7 +1,4 @@
-// =========================================================
-// [정식(일반) 모드 기본 설정 & 명조체(500 굵기) · 문자 QR 코드 설정]
-// =========================================================
-const DEMO_MODE_DEFAULT = false; // false: 정식 모드로 시작 (계정 만들기 건너뛰기 가능)
+const DEMO_MODE_DEFAULT = false;
 const QR_LIB_URL =
   "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
 const MYEONGJO_FONT_URL =
@@ -32,13 +29,11 @@ let poseDetectStarted = false;
 let isRecognized = false;
 let qrLibPromise = null;
 
-// 모드 및 단계 상태
 let isDemoMode = DEMO_MODE_DEFAULT;
 let demoUserName = "체험자";
 let appStep = "home";
 let isOnboardingFlow = false;
 
-// 더욱 관대한 모션 인식 기준값 + 3초 유지 + 유예 시간 설정
 const MIN_CONFIDENCE = 0.05;
 const TARGET_HOLD_MS = 3000;
 const POSE_WARMUP_MS = 600;
@@ -49,7 +44,6 @@ let poseEnteredAt = 0;
 let lastPoseDetectedAt = 0;
 let detectReason = "";
 
-// 모바일 및 보안 환경 판별
 const UA = navigator.userAgent || "";
 const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(UA);
 const IS_IOS = /iPhone|iPad|iPod/i.test(UA);
@@ -60,7 +54,6 @@ const IS_SECURE_CONTEXT =
   location.hostname === "localhost" ||
   location.hostname === "127.0.0.1";
 
-// 저장소 키 (일반 모드와 체험 모드 아카이빙을 별도 키로 완전히 분리)
 const ACCOUNT_STORAGE_KEY = "digital_prayer_angel_account_v1";
 const ACCOUNT_SKIPPED_KEY = "digital_prayer_angel_account_skipped_v1";
 const CONTACTS_STORAGE_KEY = "digital_prayer_angel_contacts_v1";
@@ -77,7 +70,6 @@ let currentResultRecord = null;
 let currentShareRecord = null;
 let lastRenderedArchiveCols = 0;
 
-// 미등록 호칭 보조 목록 (가족 + 일상/학교 호칭 포함)
 const DEFAULT_TARGETS = [
   "엄마",
   "아빠",
@@ -98,7 +90,6 @@ const DEFAULT_TARGETS = [
   "후배",
 ];
 
-// A 방식 기도 주제 키워드 사전
 const PRAYER_THEMES = [
   {
     name: "건강과 회복",
@@ -165,7 +156,6 @@ const PRAYER_THEMES = [
   },
 ];
 
-// A 방식 음성 인식 정확도 보정 사전
 const SPEECH_CORRECTIONS = [
   [/하나\s*님/g, "하나님"],
   [/주\s*님/g, "주님"],
@@ -200,7 +190,6 @@ const PRAYER_HINT_WORDS = [
   "회복",
 ];
 
-// 음성 인식 관련 변수
 let recognition = null;
 let isListening = false;
 let finalTranscript = "";
@@ -210,10 +199,8 @@ let speechErrorMsg = "";
 let recordingStartedAt = null;
 let recognitionRestartTimer = null;
 
-// 부드러운 시작 알림음용 AudioContext
 let chimeCtx = null;
 
-// 실시간 마이크 음량 감지 변수 (데스크톱 전용)
 let audioCtx = null;
 let micStream = null;
 let analyserNode = null;
@@ -222,16 +209,12 @@ let smoothedMicLevel = 0;
 let quietFrameCount = 0;
 let hasDetectedAnyVoice = false;
 
-// 심장 박동 & 물수제비 파동 효과 변수
 let ripples = [];
 let lastBeatCycle = -1;
 let secondBeatSpawned = false;
 let lastVoiceRippleTime = 0;
 let voiceBoost = 0;
 
-/* =========================================================
-   명조체 웹폰트 자동 로드 (별도 다운로드 불필요 · 500~800 굵기 지원)
-========================================================= */
 function loadMyeongjoWebFont() {
   if (document.getElementById("prayer-myeongjo-font")) return;
   const link = document.createElement("link");
@@ -241,17 +224,11 @@ function loadMyeongjoWebFont() {
   document.head.appendChild(link);
 }
 
-/* =========================================================
-   개신교 상징 & 이타심 SVG 그래픽
-   (큰 십자가 · 천사 날개 · 천사 실루엣 · 파랑/보라 소매의 두 손과 하트)
-========================================================= */
 function getProtestantCrossSVG(size = 96, color = "#4f2e19") {
   return `
     <svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <!-- 개신교 십자가 (빛줄기 없이 크게 배치) -->
       <rect x="26.5" y="3" width="11" height="58" rx="3.4" fill="${color}" />
       <rect x="8" y="18" width="48" height="10.5" rx="3.4" fill="${color}" />
-      <!-- 십자가 중앙 은은한 금빛 포인트 -->
       <rect x="30.1" y="6" width="3.8" height="52" rx="1.9" fill="#f7dca7" opacity="0.34" />
       <rect x="11.5" y="21.3" width="41" height="3.8" rx="1.9" fill="#f7dca7" opacity="0.34" />
     </svg>
@@ -275,55 +252,43 @@ function getAngelWingSVG(direction = "left") {
 function getAngelSilhouettesSVG() {
   return `
     <svg width="62" height="42" viewBox="0 0 80 54" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <!-- 천사 후광 -->
       <ellipse cx="40" cy="8.5" rx="9.5" ry="3.2" stroke="#c48f44" stroke-width="2.1" />
-      <!-- 왼쪽 날개 -->
       <path d="M35 28C26 21 15 15 6 19C9 26 15 29 22 31C14 32 9 35 8 40C16 41 25 39 33 34Z"
         fill="#f5e9da" stroke="#8f633b" stroke-width="1.5" stroke-linejoin="round" />
-      <!-- 오른쪽 날개 -->
       <path d="M45 28C54 21 65 15 74 19C71 26 65 29 58 31C66 32 71 35 72 40C64 41 55 39 47 34Z"
         fill="#f5e9da" stroke="#8f633b" stroke-width="1.5" stroke-linejoin="round" />
-      <!-- 천사 머리 & 기도하는 몸 -->
       <circle cx="40" cy="18.5" r="5.8" fill="#6b4227" />
       <path d="M32 45C33 34 35.5 27 40 27C44.5 27 47 34 48 45C44.5 47 35.5 47 32 45Z" fill="#59351e" />
-      <!-- 가슴 앞 작은 빛 -->
       <circle cx="40" cy="34" r="2.3" fill="#fae4b8" />
     </svg>
   `;
 }
 
-// 이타심을 상징하는 두 손(파란 소매 · 보라 소매)이 하트를 감싸 안은 일러스트
 function getHandsHoldingHeartSVG() {
   return `
     <svg width="118" height="74" viewBox="0 0 120 74" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <!-- 하트 위 은은한 온기 빛 -->
       <g stroke="#b88446" stroke-width="1.7" stroke-linecap="round" opacity="0.72">
         <line x1="60" y1="3.5" x2="60" y2="7.5" />
         <line x1="47" y1="6.5" x2="49.5" y2="9.8" />
         <line x1="73" y1="6.5" x2="70.5" y2="9.8" />
       </g>
 
-      <!-- 가운데 빨간 하트 -->
       <path d="M60 46.5C60 46.5 40.5 34.8 40.5 22.5C40.5 16.6 45.1 12.2 50.8 12.2C54.7 12.2 58.1 14.3 60 17.5C61.9 14.3 65.3 12.2 69.2 12.2C74.9 12.2 79.5 16.6 79.5 22.5C79.5 34.8 60 46.5 60 46.5Z"
         fill="#d94848" stroke="#7a2424" stroke-width="1.6" stroke-linejoin="round" />
       <path d="M46.5 19.5C46.5 17.4 48.2 15.8 50.3 15.8" stroke="#ffd6d6" stroke-width="1.9" stroke-linecap="round" />
 
-      <!-- 왼손 (하트 아래를 감싸 받치는 손) -->
       <path d="M25 43.5C32 42.2 40 44.5 48.5 48.2C53.5 50.4 57.5 52.5 59.5 54.5C55.2 57.6 48 58.6 39.5 56.5C32.5 54.8 26.5 51.8 22.5 49.5Z"
         fill="#f7dec8" stroke="#7a5236" stroke-width="1.5" stroke-linejoin="round" />
       <path d="M31 40.5C37 37.8 43.5 39.2 49 43" stroke="#7a5236" stroke-width="1.4" stroke-linecap="round" />
 
-      <!-- 오른손 (하트 아래를 마주 감싸 받치는 손) -->
       <path d="M95 43.5C88 42.2 80 44.5 71.5 48.2C66.5 50.4 62.5 52.5 60.5 54.5C64.8 57.6 72 58.6 80.5 56.5C87.5 54.8 93.5 51.8 97.5 49.5Z"
         fill="#f7dec8" stroke="#7a5236" stroke-width="1.5" stroke-linejoin="round" />
       <path d="M89 40.5C83 37.8 76.5 39.2 71 43" stroke="#7a5236" stroke-width="1.4" stroke-linecap="round" />
 
-      <!-- 왼쪽 소매: 파란색 -->
       <path d="M4 54.5L24.5 41L31 53.5L11 69Z"
         fill="#3a6ea5" stroke="#224469" stroke-width="1.6" stroke-linejoin="round" />
       <path d="M21.5 43.2L27.5 55" stroke="#dceaff" stroke-width="2.2" stroke-linecap="round" />
 
-      <!-- 오른쪽 소매: 보라색 -->
       <path d="M116 54.5L95.5 41L89 53.5L109 69Z"
         fill="#734b94" stroke="#462a5e" stroke-width="1.6" stroke-linejoin="round" />
       <path d="M98.5 43.2L92.5 55" stroke="#f0e0ff" stroke-width="2.2" stroke-linecap="round" />
@@ -338,18 +303,15 @@ async function setup() {
   injectShelfStyles();
   textFont(P5_FONT_FAMILY);
 
-  // 브라우저 내부 QR 생성 스크립트 미리 로드
   ensureQRLibraryLoaded();
 
-  // 1. 저장된 데이터 불러오기
   loadAccount();
   loadContacts();
   loadArchive();
+  checkAndImportSyncFromHash();
 
-  // 2. 전면 카메라 연결
   initCamera();
 
-  // 3. 카메라 화면용 버튼 생성
   stopButton = createButton("기도 종료");
   styleActionButton(stopButton, "#4a3222");
   stopButton.hide();
@@ -395,7 +357,6 @@ async function setup() {
 
   positionButtons();
 
-  // 4. 화면 오버레이 UI 생성
   createAccountOverlay();
   createContactsOverlay();
   createHomeOverlay();
@@ -403,11 +364,18 @@ async function setup() {
   createArchiveDetailOverlay();
   createResultOverlay();
   createShareOverlay();
+  [
+    accountOverlay,
+    contactsOverlay,
+    homeOverlay,
+    archiveOverlay,
+    archiveDetailOverlay,
+    resultOverlay,
+    shareOverlay,
+  ].forEach(enableNativeMobileScroll);
 
-  // 5. 음성 인식 초기화
   initSpeechRecognition();
 
-  // 정식 모드 기본: 계정이 없고 건너뛰기도 안 했을 때만 1단계(계정 만들기) 표시
   if (isDemoMode) {
     goToHome();
   } else if ((!userAccount || !userAccount.name) && !isAccountSkipped()) {
@@ -416,7 +384,6 @@ async function setup() {
     goToHome();
   }
 
-  // 6. AI 모션 모델 불러오기
   try {
     bodyPose = await ml5.bodyPose();
     if (bodyPose && bodyPose.ready) {
@@ -430,9 +397,13 @@ async function setup() {
   }
 }
 
-/* =========================================================
-   모바일 터치 스크롤 허용 (p5.js 기본 touchmove 차단 해제)
-========================================================= */
+function enableNativeMobileScroll(el) {
+  if (!el) return;
+  const stopBubble = (e) => e.stopPropagation();
+  el.addEventListener("touchstart", stopBubble, { passive: true });
+  el.addEventListener("touchmove", stopBubble, { passive: true });
+}
+
 function touchMoved() {
   if (
     appStep === "home" ||
@@ -440,17 +411,14 @@ function touchMoved() {
     appStep === "account" ||
     appStep === "contacts" ||
     appStep === "result" ||
-    (shareOverlay && shareOverlay.style.display === "flex") ||
-    (archiveDetailOverlay && archiveDetailOverlay.style.display === "flex")
+    (shareOverlay && shareOverlay.style.display !== "none") ||
+    (archiveDetailOverlay && archiveDetailOverlay.style.display !== "none")
   ) {
     return true;
   }
   return false;
 }
 
-/* =========================================================
-   브라우저 내부 QR 생성 라이브러리 로드 & UTF-8 인코딩
-========================================================= */
 function ensureQRLibraryLoaded() {
   if (typeof window.qrcode === "function") return Promise.resolve(true);
   if (qrLibPromise) return qrLibPromise;
@@ -575,9 +543,6 @@ function renderSmsQRCode(phoneRaw, messageRaw) {
   }
 }
 
-/* =========================================================
-   모드 전환 & 민감 입력값 즉시 정리
-========================================================= */
 function toggleAppMode() {
   isDemoMode = !isDemoMode;
   loadArchive();
@@ -593,7 +558,6 @@ function toggleAppMode() {
   }
 }
 
-// 공유 창의 임시 입력 연락처(전화번호·이메일)와 QR 캔버스만 안전하게 비우기
 function clearSensitiveInputs() {
   const phoneInput = document.getElementById("s-phone-input");
   if (phoneInput) phoneInput.value = "";
@@ -628,9 +592,6 @@ function clearAllDemoArchive() {
   renderArchiveList();
 }
 
-/* =========================================================
-   데이터 저장 / 불러오기 (계정 건너뛰기 상태 포함)
-========================================================= */
 function isAccountSkipped() {
   try {
     return localStorage.getItem(ACCOUNT_SKIPPED_KEY) === "true";
@@ -736,16 +697,240 @@ function getTargetSearchTerms() {
         terms.push(c.pronunciation);
       }
     });
+  } else {
+    DEFAULT_TARGETS.forEach((name) => {
+      if (!terms.includes(name)) terms.push(name);
+    });
   }
-  DEFAULT_TARGETS.forEach((name) => {
-    if (!terms.includes(name)) terms.push(name);
-  });
   return terms;
 }
 
-/* =========================================================
-   부드러운 시작 알림음
-========================================================= */
+function encodeSyncData(obj) {
+  const jsonStr = JSON.stringify(obj);
+  const bytes = new TextEncoder().encode(jsonStr);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+function decodeSyncData(encoded) {
+  let base64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
+  while (base64.length % 4) base64 += "=";
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  const jsonStr = new TextDecoder().decode(bytes);
+  return JSON.parse(jsonStr);
+}
+
+function buildAccountSyncUrl() {
+  if (!userAccount || !userAccount.name) return "";
+  const compactPayload = {
+    a: {
+      n: userAccount.name,
+      c: userAccount.contact || "",
+      v: Boolean(userAccount.voiceChecked),
+    },
+    l: savedContacts.map((c) => [
+      c.name || "",
+      c.pronunciation || "",
+      c.phone || "",
+      c.kakaoId || "",
+      c.email || "",
+    ]),
+  };
+  const encoded = encodeSyncData(compactPayload);
+  const baseUrl = `${location.origin}${location.pathname}`;
+  return `${baseUrl}#sync=${encoded}`;
+}
+
+function renderAccountSyncQR(syncUrl) {
+  const canvas = document.getElementById("acc-sync-qr-canvas");
+  const hintEl = document.getElementById("acc-sync-qr-hint");
+  if (!canvas || !hintEl) return;
+
+  if (!syncUrl) {
+    hintEl.style.color = "#8c4a2f";
+    hintEl.textContent = "먼저 내 이름을 입력하고 계정을 저장해 주세요.";
+    return;
+  }
+
+  if (typeof window.qrcode !== "function") {
+    hintEl.style.color = "#7c5338";
+    hintEl.textContent = "연결 QR 코드를 준비하는 중입니다...";
+    ensureQRLibraryLoaded().then((ok) => {
+      if (ok) {
+        renderAccountSyncQR(syncUrl);
+      } else {
+        hintEl.style.color = "#8c4a2f";
+        hintEl.textContent =
+          "QR 생성기를 불러오지 못했습니다. 아래 '연결 링크 복사'를 이용해 주세요.";
+      }
+    });
+    return;
+  }
+
+  try {
+    const qr = window.qrcode(0, "L");
+    qr.addData(encodeUTF8BytesToBinaryString(syncUrl), "Byte");
+    qr.make();
+
+    const count = qr.getModuleCount();
+    const quietZone = 3;
+    const totalModules = count + quietZone * 2;
+    const targetSize = 210;
+    const cellSize = Math.max(2, Math.floor(targetSize / totalModules));
+    const drawSize = cellSize * totalModules;
+
+    canvas.width = drawSize;
+    canvas.height = drawSize;
+
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, drawSize, drawSize);
+
+    ctx.fillStyle = "#2b1d14";
+    for (let r = 0; r < count; r++) {
+      for (let c = 0; c < count; c++) {
+        if (qr.isDark(r, c)) {
+          ctx.fillRect(
+            (c + quietZone) * cellSize,
+            (r + quietZone) * cellSize,
+            cellSize,
+            cellSize,
+          );
+        }
+      }
+    }
+
+    hintEl.style.color = "#4a6b3b";
+    hintEl.textContent =
+      "✓ 다른 기기 카메라로 스캔하면 내 계정과 연락처가 바로 연결됩니다.";
+  } catch (err) {
+    const ctx = canvas.getContext("2d");
+    if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    hintEl.style.color = "#8c4a2f";
+    hintEl.textContent =
+      "연락처가 많아 QR에 다 담지 못했습니다. 아래 '연결 링크 복사'나 '백업 파일 저장'을 이용해 주세요.";
+  }
+}
+
+function checkAndImportSyncFromHash() {
+  const hash = window.location.hash || "";
+  if (!hash.startsWith("#sync=")) return false;
+
+  const encoded = hash.slice(6).trim();
+  try {
+    history.replaceState(null, "", location.pathname + location.search);
+  } catch (e) {}
+
+  if (!encoded) return false;
+
+  try {
+    const data = decodeSyncData(encoded);
+    if (!data || !data.a || !data.a.n) return false;
+
+    const incomingName = String(data.a.n).trim();
+    const incomingContacts = Array.isArray(data.l)
+      ? data.l
+          .filter((row) => Array.isArray(row) && row[0])
+          .map((row, idx) => ({
+            id: `ct_sync_${Date.now()}_${idx}`,
+            name: String(row[0] || "").trim(),
+            pronunciation: String(row[1] || row[0] || "").trim(),
+            phone: String(row[2] || "").trim(),
+            kakaoId: String(row[3] || "").trim(),
+            email: String(row[4] || "").trim(),
+          }))
+      : [];
+
+    if (userAccount && userAccount.name) {
+      const ok = confirm(
+        `다른 기기에서 보낸 "${incomingName}" 계정(연락처 ${incomingContacts.length}명)으로 이 기기를 덮어쓸까요?`,
+      );
+      if (!ok) return false;
+    }
+
+    saveAccountData({
+      name: incomingName,
+      contact: String(data.a.c || "").trim(),
+      voiceChecked: Boolean(data.a.v),
+      updatedAt: new Date().toISOString(),
+    });
+    savedContacts = incomingContacts;
+    persistContacts();
+
+    alert(
+      `"${incomingName}" 계정과 연락처 ${incomingContacts.length}명이 이 기기에 연결되었습니다.`,
+    );
+    return true;
+  } catch (err) {
+    console.warn("계정 연결 링크 해석 실패:", err);
+    return false;
+  }
+}
+
+function exportFullBackupFile() {
+  const backupData = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    account: userAccount,
+    contacts: savedContacts,
+    archive: archivedPrayers,
+  };
+  const blob = new Blob([JSON.stringify(backupData, null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  link.download = `기도천사_백업_${today}.json`;
+  link.href = url;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function importFullBackupFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || ""));
+      if (!parsed || (!parsed.account && !Array.isArray(parsed.contacts))) {
+        alert("올바른 기도 천사 백업 파일(.json)이 아닙니다.");
+        return;
+      }
+
+      if (parsed.account && parsed.account.name) {
+        saveAccountData(parsed.account);
+      }
+      if (Array.isArray(parsed.contacts)) {
+        savedContacts = parsed.contacts;
+        persistContacts();
+      }
+      if (Array.isArray(parsed.archive)) {
+        archivedPrayers = parsed.archive;
+        persistArchive();
+      }
+
+      alert(
+        `백업 복원 완료!\n계정: ${getUserName()} · 연락처 ${savedContacts.length}명 · 기도 ${archivedPrayers.length}개`,
+      );
+      goToHome();
+    } catch (err) {
+      alert("백업 파일을 읽지 못했습니다. 파일을 다시 확인해 주세요.");
+    }
+  };
+  reader.readAsText(file, "utf-8");
+}
+
 function unlockChimeAudio() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -862,7 +1047,6 @@ function windowResized() {
   resizeCanvas(windowWidth, windowHeight);
   positionButtons();
 
-  // 아카이빙 화면이 열려 있을 때 화면 폭에 따라 열 수를 유동적으로 재배치
   if (
     appStep === "archive" &&
     getArchiveColumns() !== lastRenderedArchiveCols
@@ -883,9 +1067,6 @@ function gotPoses(results) {
   poses = results;
 }
 
-/* =========================================================
-   아카이빙 · 모바일 스크롤 · 명조체(기본 500 굵기) · 개신교 장식 전용 CSS 스타일
-========================================================= */
 function injectShelfStyles() {
   if (document.getElementById("prayer-shelf-style")) return;
   const style = document.createElement("style");
@@ -894,7 +1075,10 @@ function injectShelfStyles() {
     html, body {
       margin: 0;
       padding: 0;
-      overscroll-behavior-y: contain;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
       font-family: ${APP_FONT_FAMILY};
       font-weight: 500;
     }
@@ -903,11 +1087,30 @@ function injectShelfStyles() {
       font-weight: 500;
     }
     .prayer-scroll-overlay {
+      position: fixed !important;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow-y: auto !important;
+      overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
-      touch-action: pan-y;
+      touch-action: pan-y !important;
       overscroll-behavior-y: contain;
+      padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px)) !important;
       font-family: ${APP_FONT_FAMILY};
       font-weight: 500;
+    }
+    .prayer-scroll-overlay * {
+      touch-action: pan-y;
+    }
+    .prayer-scroll-overlay > div {
+      margin: 0 auto !important;
+      max-height: none !important;
+      overflow-y: visible !important;
     }
     .sanctuary-emblem-wrap {
       display: flex;
@@ -1018,7 +1221,6 @@ function injectShelfStyles() {
       white-space: nowrap;
       box-shadow: 0 3px 6px rgba(48,28,12,0.16);
     }
-    /* 각 하트 바로 아래의 깔끔한 작은 그림자 */
     .shelf-contact-shadow {
       width: 66px;
       max-width: 84%;
@@ -1033,7 +1235,6 @@ function injectShelfStyles() {
       );
       filter: blur(1px);
     }
-    /* 작은 그림자 아래 조금 더 커진 날짜·시간표 줄 */
     .shelf-time-row {
       display: grid;
       grid-template-columns: repeat(var(--shelf-cols, 3), minmax(0, 1fr));
@@ -1060,9 +1261,6 @@ function injectShelfStyles() {
   document.head.appendChild(style);
 }
 
-/* =========================================================
-   화면 전환 헬퍼
-========================================================= */
 function stopSpeechAndMic() {
   isListening = false;
   if (recognitionRestartTimer) {
@@ -1105,7 +1303,7 @@ function goToAccountSetup(onboarding = false) {
   populateAccountForm();
   if (accountOverlay) {
     accountOverlay.scrollTop = 0;
-    accountOverlay.style.display = "flex";
+    accountOverlay.style.display = "block";
   }
 }
 
@@ -1123,7 +1321,7 @@ function goToContactsSetup(onboarding = false) {
   renderContactsList();
   if (contactsOverlay) {
     contactsOverlay.scrollTop = 0;
-    contactsOverlay.style.display = "flex";
+    contactsOverlay.style.display = "block";
   }
 }
 
@@ -1145,7 +1343,7 @@ function goToHome() {
   updateHomeModelStatus();
   if (homeOverlay) {
     homeOverlay.scrollTop = 0;
-    homeOverlay.style.display = "flex";
+    homeOverlay.style.display = "block";
   }
 }
 
@@ -1187,13 +1385,10 @@ function goToArchive() {
   renderArchiveList();
   if (archiveOverlay) {
     archiveOverlay.scrollTop = 0;
-    archiveOverlay.style.display = "flex";
+    archiveOverlay.style.display = "block";
   }
 }
 
-/* =========================================================
-   1-1. 사전 설정: 내 계정 생성 (개신교 십자가 엠블럼 + 건너뛰기 지원)
-========================================================= */
 function createAccountOverlay() {
   accountOverlay = document.createElement("div");
   accountOverlay.className = "prayer-scroll-overlay";
@@ -1273,9 +1468,46 @@ function createAccountOverlay() {
       </button>
 
       <button id="acc-to-contacts-btn" type="button"
-        style="display: none; width: 100%; padding: 13px; background: #f6ede1; color: #4a3222; border: 1px solid #cbb194; border-radius: 14px; font-size: 14px; font-weight: bold; cursor: pointer; margin-bottom: 8px;">
+        style="display: none; width: 100%; padding: 13px; background: #f6ede1; color: #4a3222; border: 1px solid #cbb194; border-radius: 14px; font-size: 14px; font-weight: bold; cursor: pointer; margin-bottom: 12px;">
         가족·친구 연락처 관리로 이동 →
       </button>
+
+      <div style="background: #fdf8f0; border: 1px solid #d4bfa7; border-radius: 16px; padding: 14px; margin: 10px 0 12px; text-align: left;">
+        <div style="font-size: 13px; font-weight: bold; color: #4a3222; margin-bottom: 6px;">
+          📱 다른 기기에 내 계정 연결 (서버 없음)
+        </div>
+        <div style="font-size: 11.5px; color: #6e523e; line-height: 1.48; margin-bottom: 10px;">
+          QR·링크로 다른 기기에 내 계정과 연락처를 바로 옮기거나, 기도 기록까지 백업 파일(.json)로 저장·복원할 수 있습니다.
+        </div>
+
+        <div id="acc-export-group" style="display: none; flex-direction: column; gap: 7px; margin-bottom: 7px;">
+          <button id="acc-sync-qr-btn" type="button"
+            style="width: 100%; padding: 10px; background: #6b4227; color: #fffaf5; border: none; border-radius: 11px; font-size: 13px; font-weight: bold; cursor: pointer;">
+            📲 다른 기기 연결 QR · 링크 보기
+          </button>
+
+          <div id="acc-sync-qr-box" style="display: none; background: #fffdf9; border: 1px solid #dfd0bf; border-radius: 12px; padding: 12px; text-align: center;">
+            <canvas id="acc-sync-qr-canvas" width="210" height="210"
+              style="display: block; margin: 0 auto 8px; border-radius: 6px; image-rendering: pixelated; max-width: 100%;"></canvas>
+            <div id="acc-sync-qr-hint" style="font-size: 11.5px; color: #7c5338; font-weight: bold; line-height: 1.45; margin-bottom: 8px;"></div>
+            <button id="acc-sync-copy-btn" type="button"
+              style="width: 100%; padding: 9px; background: #efe3d6; color: #4a3222; border: 1px solid #d4bfa7; border-radius: 10px; font-size: 12.5px; font-weight: bold; cursor: pointer;">
+              🔗 연결 링크 복사하기
+            </button>
+          </div>
+
+          <button id="acc-export-btn" type="button"
+            style="width: 100%; padding: 10px; background: #efe3d6; color: #4a3222; border: 1px solid #d4bfa7; border-radius: 11px; font-size: 12.5px; font-weight: bold; cursor: pointer;">
+            💾 전체 백업 파일 저장 (계정·연락처·기도선반)
+          </button>
+        </div>
+
+        <button id="acc-import-btn" type="button"
+          style="width: 100%; padding: 10px; background: #fffdf9; color: #5c3920; border: 1.5px dashed #bfa181; border-radius: 11px; font-size: 12.5px; font-weight: bold; cursor: pointer;">
+          📂 기존 백업 파일 불러오기 (.json)
+        </button>
+        <input id="acc-import-input" type="file" accept=".json,application/json" style="display: none;">
+      </div>
 
       <div style="text-align: center; margin-top: 6px;">
         <button id="acc-demo-switch-btn" type="button"
@@ -1292,6 +1524,12 @@ function createAccountOverlay() {
   const contactInput = document.getElementById("acc-contact-input");
   const voiceBtn = document.getElementById("acc-voice-test-btn");
   const voiceStatus = document.getElementById("acc-voice-status");
+  const syncQrBtn = document.getElementById("acc-sync-qr-btn");
+  const syncQrBox = document.getElementById("acc-sync-qr-box");
+  const syncCopyBtn = document.getElementById("acc-sync-copy-btn");
+  const exportBtn = document.getElementById("acc-export-btn");
+  const importBtn = document.getElementById("acc-import-btn");
+  const importInput = document.getElementById("acc-import-input");
 
   let voiceCheckedTemp = false;
 
@@ -1310,6 +1548,37 @@ function createAccountOverlay() {
   document
     .getElementById("acc-to-contacts-btn")
     .addEventListener("click", () => goToContactsSetup(false));
+
+  syncQrBtn.addEventListener("click", () => {
+    const isOpen = syncQrBox.style.display === "block";
+    if (isOpen) {
+      syncQrBox.style.display = "none";
+      return;
+    }
+    syncQrBox.style.display = "block";
+    renderAccountSyncQR(buildAccountSyncUrl());
+  });
+
+  syncCopyBtn.addEventListener("click", async () => {
+    const url = buildAccountSyncUrl();
+    if (!url) return;
+    try {
+      await copyTextToClipboard(url);
+      alert(
+        "연결 링크가 복사되었습니다!\n다른 기기(카톡 나와의 채팅 등)로 보내 열면 내 계정과 연락처가 바로 연결됩니다.",
+      );
+    } catch (e) {
+      alert("링크 복사에 실패했습니다.");
+    }
+  });
+
+  exportBtn.addEventListener("click", exportFullBackupFile);
+  importBtn.addEventListener("click", () => importInput.click());
+  importInput.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) importFullBackupFile(file);
+    importInput.value = "";
+  });
 
   voiceBtn.addEventListener("click", () => {
     const SpeechRecognition =
@@ -1392,10 +1661,18 @@ function populateAccountForm() {
   const nameInput = document.getElementById("acc-name-input");
   const contactInput = document.getElementById("acc-contact-input");
   const voiceStatus = document.getElementById("acc-voice-status");
+  const exportGroup = document.getElementById("acc-export-group");
+  const syncQrBox = document.getElementById("acc-sync-qr-box");
 
   nameInput.value = userAccount && userAccount.name ? userAccount.name : "";
   contactInput.value =
     userAccount && userAccount.contact ? userAccount.contact : "";
+
+  if (syncQrBox) syncQrBox.style.display = "none";
+  if (exportGroup) {
+    exportGroup.style.display =
+      userAccount && userAccount.name ? "flex" : "none";
+  }
 
   if (userAccount && userAccount.voiceChecked) {
     voiceStatus.style.color = "#4a6b3b";
@@ -1426,9 +1703,6 @@ function populateAccountForm() {
   }
 }
 
-/* =========================================================
-   1-2. 사전 설정: 가족·친구 연락처 관리
-========================================================= */
 function createContactsOverlay() {
   contactsOverlay = document.createElement("div");
   contactsOverlay.className = "prayer-scroll-overlay";
@@ -1790,9 +2064,6 @@ function renderContactsList() {
   });
 }
 
-/* =========================================================
-   메인 렌더링 루프
-========================================================= */
 function draw() {
   if (
     appStep === "account" ||
@@ -1843,10 +2114,6 @@ function draw() {
   drawUI();
 }
 
-/* =========================================================
-   2단계: 관대한 기도 자세 모션 캡쳐 -> 3초 유지 시 자동 녹음 시작
-   (두 손 모음 · 한 손 들림 · 팔꿈치 모음/들림 · 고개 숙임 · 귀 대비 코 숙임 + 0.55초 유예)
-========================================================= */
 function checkLenientPrayerPose(vw, vh, offsetX, offsetY, scaleFactor) {
   const now = millis();
 
@@ -1922,7 +2189,6 @@ function checkLenientPrayerPose(vw, vh, offsetX, offsetY, scaleFactor) {
   let effectX = width / 2;
   let effectY = height / 2;
 
-  // 1) 두 손 모음
   if (hasLW && hasRW) {
     let handDist = dist(lw.x, lw.y, rw.x, rw.y);
     if (handDist < vw * 0.62) {
@@ -1933,7 +2199,6 @@ function checkLenientPrayerPose(vw, vh, offsetX, offsetY, scaleFactor) {
     }
   }
 
-  // 2) 한 손이라도 상반신 앞쪽에 올려둔 자세
   if (!prayingNow && (hasLW || hasRW)) {
     let activeWrist = hasLW ? lw : rw;
     let upperLimitY = shoulderY !== null ? shoulderY + vh * 0.42 : vh * 0.88;
@@ -1947,7 +2212,6 @@ function checkLenientPrayerPose(vw, vh, offsetX, offsetY, scaleFactor) {
     }
   }
 
-  // 3) 손목이 옷·가슴에 가려져도 팔꿈치 모음/들림으로 인식
   if (!prayingNow && (hasLEl || hasREl)) {
     let elbowLimitY = shoulderY !== null ? shoulderY + vh * 0.44 : vh * 0.85;
     if (hasLEl && hasREl) {
@@ -1973,7 +2237,6 @@ function checkLenientPrayerPose(vw, vh, offsetX, offsetY, scaleFactor) {
     }
   }
 
-  // 4) 어깨 기준 살짝만 고개를 숙여도 인식
   if (!prayingNow && hasNose && shoulderY !== null) {
     if (nose.y > shoulderY - vh * 0.22) {
       prayingNow = true;
@@ -1983,7 +2246,6 @@ function checkLenientPrayerPose(vw, vh, offsetX, offsetY, scaleFactor) {
     }
   }
 
-  // 5) 어깨가 화면 밖에 있어도 귀보다 코가 살짝 아래로 내려가면 고개 숙임 인식
   if (!prayingNow && hasNose && earY !== null) {
     if (nose.y > earY + vh * 0.015) {
       prayingNow = true;
@@ -2008,7 +2270,6 @@ function checkLenientPrayerPose(vw, vh, offsetX, offsetY, scaleFactor) {
     strokeWeight(4);
     arc(effectX, effectY, 80, 80, -HALF_PI, -HALF_PI + TWO_PI * ratio);
   } else {
-    // 0.55초 유예 시간 동안은 게이지가 깎이지 않고 부드럽게 유지
     if (now - lastPoseDetectedAt > POSE_GRACE_MS) {
       holdElapsedMs = max(0, holdElapsedMs - dt * 0.18);
       if (holdElapsedMs <= 0) {
@@ -2024,9 +2285,6 @@ function checkLenientPrayerPose(vw, vh, offsetX, offsetY, scaleFactor) {
   }
 }
 
-/* =========================================================
-   실시간 마이크 음량 측정 (데스크톱 전용)
-========================================================= */
 async function startMicMeter() {
   if (IS_MOBILE) return;
 
@@ -2104,9 +2362,6 @@ function updateMicLevel() {
   }
 }
 
-/* =========================================================
-   3단계 시각 효과: 더 커진 빛나는 십자가 원 + 어두운 배경 & 물수제비 파동
-========================================================= */
 function spawnRipple(cx, cy, baseDiameter, type = "beat") {
   const maxDim = max(width, height) * 0.75;
 
@@ -2212,7 +2467,6 @@ function drawHeartbeatRippleEffect(isAnalyzing) {
     baseDiameter *
     (1 + beat * 0.18 + voiceBoost * 0.14 + smoothedMicLevel * 0.08);
 
-  // 따뜻한 금빛·갈색 후광 원
   noStroke();
   fill(212, 162, 102, 42 + beat * 30);
   circle(cx, cy, pulseDiameter * 1.54);
@@ -2220,18 +2474,15 @@ function drawHeartbeatRippleEffect(isAnalyzing) {
   fill(224, 178, 118, 72 + beat * 36);
   circle(cx, cy, pulseDiameter * 1.24);
 
-  // 메인 동그라미 (차분한 성소 브라운 + 금빛 테두리)
   stroke(244, 214, 158, 225);
   strokeWeight(2.6);
   fill(112, 72, 46, 242);
   circle(cx, cy, pulseDiameter);
 
-  // 십자가 뒤 은은한 중앙 빛
   noStroke();
   fill(255, 234, 192, 70 + beat * 55 + voiceBoost * 35);
   circle(cx, cy - pulseDiameter * 0.04, pulseDiameter * 0.6);
 
-  // 동그라미 안 크게 키운 개신교 십자가
   push();
   rectMode(CENTER);
   const crossH = pulseDiameter * 0.6;
@@ -2239,13 +2490,11 @@ function drawHeartbeatRippleEffect(isAnalyzing) {
   const barThick = max(4.5, pulseDiameter * 0.095);
   const crossBarY = cy - crossH * 0.14;
 
-  // 은은한 십자가 외곽 광채
   noStroke();
   fill(255, 224, 162, 100 + beat * 60);
   rect(cx, cy, barThick + 5.5, crossH + 5.5, barThick * 0.5);
   rect(cx, crossBarY, crossW + 5.5, barThick + 5.5, barThick * 0.5);
 
-  // 선명한 아이보리-골드 십자가 본체
   fill(255, 249, 236, 252);
   rect(cx, cy, barThick, crossH, barThick * 0.32);
   rect(cx, crossBarY, crossW, barThick, barThick * 0.32);
@@ -2269,9 +2518,6 @@ function drawHeartbeatRippleEffect(isAnalyzing) {
   }
 }
 
-/* =========================================================
-   3단계: 음성 녹음 (A 방식 정확도 개선 Web Speech API)
-========================================================= */
 function correctPrayerText(text) {
   let result = text.replace(/\s+/g, " ").trim();
   for (let [pattern, replacement] of SPEECH_CORRECTIONS) {
@@ -2499,9 +2745,6 @@ function stopPrayerRecording() {
   }, 900);
 }
 
-/* =========================================================
-   3단계 분석: A 방식
-========================================================= */
 function escapeRegExp(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -2534,13 +2777,13 @@ function findMentionedTargets(cleaned) {
         if (!matchedContactIds.includes(c.id)) matchedContactIds.push(c.id);
       }
     });
+  } else {
+    DEFAULT_TARGETS.forEach((name) => {
+      if (isTargetMentioned(cleaned, name) && !foundNames.includes(name)) {
+        foundNames.push(name);
+      }
+    });
   }
-
-  DEFAULT_TARGETS.forEach((name) => {
-    if (isTargetMentioned(cleaned, name) && !foundNames.includes(name)) {
-      foundNames.push(name);
-    }
-  });
 
   const uniqueTargets = foundNames.filter(
     (name) =>
@@ -2653,9 +2896,6 @@ function hasBatchim(word) {
   return (code - 0xac00) % 28 !== 0;
 }
 
-/* =========================================================
-   아카이빙 포맷 & 저장 (작성자 이름·별명 포함)
-========================================================= */
 function formatKoreanDateTime(dateObj) {
   const y = dateObj.getFullYear();
   const m = String(dateObj.getMonth() + 1).padStart(2, "0");
@@ -2729,9 +2969,6 @@ function updateArchivedSummary(recordId, newSummary) {
   persistArchive();
 }
 
-/* =========================================================
-   기도 카드 이미지(.png) 생성 및 저장 (명조체 500 굵기 적용)
-========================================================= */
 function wrapCanvasText(ctx, text, maxWidth) {
   const lines = [];
   const paragraphs = text.split("\n");
@@ -2852,9 +3089,6 @@ function downloadPrayerCardImage(record, customSummary) {
   link.click();
 }
 
-/* =========================================================
-   4단계: 마음 전송 (저장 연락처 자동 매칭 + 문자 QR + 이메일 + 카톡 + 카드 저장)
-========================================================= */
 function buildShareMessage(record) {
   return `❤️ ${record.header}\n\n${record.summary}\n\n- 디지털 기도 천사`;
 }
@@ -2899,11 +3133,9 @@ function createShareOverlay() {
       <h3 id="s-title" style="margin: 0 0 5px; font-size: 18px; font-weight: 800; color: #3b281c;">기도하는 마음 보내기</h3>
       <p id="s-subtitle" style="margin: 0 0 12px; font-size: 12px; font-weight: 500; color: #7b6250; line-height: 1.45;"></p>
 
-      <!-- 일반 모드에서 등록된 연락처 빠른 선택 칩 -->
       <div id="s-contact-chips" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 10px;"></div>
       <div id="s-kakao-guide" style="display: none; background: #f3e8dc; border: 1px solid #decbb8; border-radius: 10px; padding: 8px 10px; font-size: 12px; font-weight: 500; color: #5c3d28; margin-bottom: 10px; text-align: left;"></div>
 
-      <!-- 받는 전화번호 / 이메일 입력 (창을 닫으면 임시 입력값 즉시 초기화) -->
       <div style="display: flex; gap: 6px; margin-bottom: 10px; text-align: left;">
         <div style="flex: 1; min-width: 0;">
           <label id="s-phone-label" style="display: block; font-size: 11.5px; font-weight: bold; color: #5c3d28; margin-bottom: 4px;">
@@ -2921,7 +3153,6 @@ function createShareOverlay() {
         </div>
       </div>
 
-      <!-- PC/노트북 메인: 브라우저 내부 생성 문자 QR 코드 -->
       <div id="s-qr-section" style="background: #fffdf9; border: 1.5px solid #e4d4c3; border-radius: 16px; padding: 12px; margin-bottom: 10px;">
         <canvas id="s-qr-canvas" width="220" height="220"
           style="display: block; margin: 0 auto; border-radius: 8px; image-rendering: pixelated; max-width: 100%;"></canvas>
@@ -2930,7 +3161,6 @@ function createShareOverlay() {
         </div>
       </div>
 
-      <!-- 전송 문구 확인 및 수정 (수정 즉시 QR 자동 갱신) -->
       <div style="text-align: left; margin-bottom: 10px;">
         <label style="display: block; font-size: 12px; font-weight: bold; color: #5c3d28; margin-bottom: 4px;">
           ✏️ 전송될 기도 문구
@@ -2940,7 +3170,6 @@ function createShareOverlay() {
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px;">
-        <!-- 모바일 접속 시 바로 카톡·문자 열기 -->
         <div id="s-mobile-btns" style="display: none; gap: 8px;">
           <button id="s-kakao-btn" type="button"
             style="flex: 1; padding: 12px; background: #8c5e3c; color: #fffaf5; border: none; border-radius: 12px; font-size: 14px; font-weight: bold; cursor: pointer;">
@@ -2987,6 +3216,10 @@ function createShareOverlay() {
 
   function refreshQR() {
     if (!IS_MOBILE) {
+      if (!isDemoMode && !phoneInput.value.trim()) {
+        clearQRCanvas();
+        return;
+      }
       renderSmsQRCode(phoneInput.value, msgBox.value);
     }
   }
@@ -3004,6 +3237,12 @@ function createShareOverlay() {
     if (!text) return;
 
     const emailAddress = emailInput.value.trim();
+    if (!isDemoMode && !emailAddress) {
+      statusEl.style.color = "#8c4a2f";
+      statusEl.textContent =
+        "언급된 분의 이메일이 등록되어 있지 않습니다. 연락처 관리에서 추가해 주세요.";
+      return;
+    }
     const subject = currentShareRecord
       ? `[디지털 기도 천사] ${currentShareRecord.header} ❤️`
       : "[디지털 기도 천사] 기도하는 마음을 전합니다 ❤️";
@@ -3064,6 +3303,12 @@ function createShareOverlay() {
     if (!text) return;
 
     const phoneOnly = phoneInput.value.trim().replace(/[^0-9+*#]/g, "");
+    if (!isDemoMode && !phoneOnly) {
+      statusEl.style.color = "#8c4a2f";
+      statusEl.textContent =
+        "언급된 분의 전화번호가 등록되어 있지 않습니다. 연락처 관리에서 추가해 주세요.";
+      return;
+    }
     const separator = IS_IOS ? "&" : "?";
     window.location.href = `sms:${phoneOnly}${separator}body=${encodeURIComponent(text)}`;
   });
@@ -3079,11 +3324,33 @@ function createShareOverlay() {
   });
 }
 
+function getSendableContactsForRecord(record) {
+  if (!record || record.isSelfPrayer || isDemoMode) return [];
+  const idList = record.matchedContactIds || [];
+  const targetList = record.targets || [];
+  return savedContacts.filter(
+    (c) => idList.includes(c.id) || targetList.includes(c.name),
+  );
+}
+
+function canSendRecord(record) {
+  if (!record || record.isSelfPrayer) return false;
+  if (isDemoMode) return true;
+  return getSendableContactsForRecord(record).length > 0;
+}
+
 function applyContactToShareModal(contact) {
   const phoneInput = document.getElementById("s-phone-input");
   const emailInput = document.getElementById("s-email-input");
   const msgBox = document.getElementById("s-message-box");
   const kakaoGuide = document.getElementById("s-kakao-guide");
+  const hintEl = document.getElementById("s-qr-hint");
+
+  const lockFields = !isDemoMode;
+  phoneInput.readOnly = lockFields;
+  emailInput.readOnly = lockFields;
+  phoneInput.style.background = lockFields ? "#f2e9de" : "#fffdf9";
+  emailInput.style.background = lockFields ? "#f2e9de" : "#fffdf9";
 
   if (!contact) {
     phoneInput.value = "";
@@ -3101,17 +3368,32 @@ function applyContactToShareModal(contact) {
   }
 
   if (!IS_MOBILE) {
-    renderSmsQRCode(phoneInput.value, msgBox.value);
+    if (lockFields && !phoneInput.value.trim()) {
+      clearQRCanvas();
+      if (hintEl) {
+        hintEl.style.color = "#8c4a2f";
+        hintEl.textContent =
+          "이 분의 전화번호가 등록되어 있지 않습니다. 연락처 관리에서 번호를 입력해 주세요.";
+      }
+    } else {
+      renderSmsQRCode(phoneInput.value, msgBox.value);
+    }
   }
 }
 
 function openShareModal(record) {
   if (!record) return;
-  currentShareRecord = record;
 
-  const targetText = record.isSelfPrayer
-    ? "미래의 나"
-    : (record.targets || []).join(", ");
+  if (!canSendRecord(record)) {
+    alert("기도문에 언급된 등록 연락처가 없어 보낼 수 없습니다.");
+    return;
+  }
+
+  currentShareRecord = record;
+  const matchedContacts = getSendableContactsForRecord(record);
+  const targetText = isDemoMode
+    ? (record.targets || []).join(", ")
+    : matchedContacts.map((c) => c.name).join(", ");
 
   const titleEl = document.getElementById("s-title");
   const subtitleEl = document.getElementById("s-subtitle");
@@ -3123,10 +3405,7 @@ function openShareModal(record) {
   const chipsEl = document.getElementById("s-contact-chips");
   const kakaoGuide = document.getElementById("s-kakao-guide");
 
-  titleEl.textContent = record.isSelfPrayer
-    ? "나에게 남길 기도 공유하기"
-    : `${targetText}에게 마음 보내기`;
-
+  titleEl.textContent = `${targetText}에게 마음 보내기`;
   msgBox.value = buildShareMessage(record);
   document.getElementById("s-status").textContent = "";
   chipsEl.innerHTML = "";
@@ -3135,72 +3414,35 @@ function openShareModal(record) {
   if (!IS_MOBILE) {
     qrSection.style.display = "block";
     mobileBtns.style.display = "none";
-    subtitleEl.textContent =
-      "저장된 연락처를 고르거나 번호를 입력해 QR로 문자를 보내거나, 이메일·카드로 전달할 수 있습니다.";
+    subtitleEl.textContent = isDemoMode
+      ? "번호를 입력해 QR로 문자를 보내거나, 이메일·카드로 전달할 수 있습니다."
+      : "기도문에 언급된 분의 등록 연락처로만 문자 QR · 이메일을 보낼 수 있습니다.";
   } else {
     qrSection.style.display = "none";
     mobileBtns.style.display = "flex";
-    subtitleEl.textContent =
-      "저장된 연락처를 선택하면 번호·이메일이 자동으로 채워지며 카톡·문자·이메일로 보낼 수 있습니다.";
+    subtitleEl.textContent = isDemoMode
+      ? "번호나 이메일을 입력해 카톡·문자·이메일로 보낼 수 있습니다."
+      : "기도문에 언급된 분의 등록 연락처로만 문자·이메일을 보낼 수 있습니다.";
   }
 
-  // 체험 모드에서는 개인 연락처 칩을 노출하지 않고 입력칸을 비움
   if (isDemoMode) {
+    applyContactToShareModal(null);
     phoneInput.value = "";
     emailInput.value = "";
-    shareOverlay.style.display = "flex";
+    shareOverlay.scrollTop = 0;
+    shareOverlay.style.display = "block";
     if (!IS_MOBILE) {
       renderSmsQRCode(phoneInput.value, msgBox.value);
     }
     return;
   }
 
-  // 정식(일반) 모드: 등록된 연락처 자동 매칭
-  const matchedContacts = [];
-  if (!record.isSelfPrayer) {
-    const idList = record.matchedContactIds || [];
-    savedContacts.forEach((c) => {
-      if (idList.includes(c.id) || (record.targets || []).includes(c.name)) {
-        matchedContacts.push(c);
-      }
-    });
-  }
-
-  const selfContact =
-    userAccount && userAccount.contact
-      ? {
-          id: "__self__",
-          name: `${getUserName()} (나)`,
-          phone: userAccount.contact.includes("@")
-            ? ""
-            : /[0-9]{6,}/.test(userAccount.contact.replace(/[^0-9]/g, ""))
-              ? userAccount.contact
-              : "",
-          email: userAccount.contact.includes("@") ? userAccount.contact : "",
-          kakaoId:
-            !userAccount.contact.includes("@") &&
-            !/[0-9]{6,}/.test(userAccount.contact.replace(/[^0-9]/g, ""))
-              ? userAccount.contact
-              : "",
-        }
-      : null;
-
-  const chipContacts = [];
-  matchedContacts.forEach((c) => chipContacts.push(c));
-  savedContacts.forEach((c) => {
-    if (!chipContacts.some((x) => x.id === c.id)) chipContacts.push(c);
-  });
-  if (selfContact) chipContacts.push(selfContact);
-
-  const defaultSelected = record.isSelfPrayer
-    ? selfContact
-    : matchedContacts[0] || null;
-  let selectedId = defaultSelected ? defaultSelected.id : null;
-  applyContactToShareModal(defaultSelected);
+  let selectedId = matchedContacts[0] ? matchedContacts[0].id : null;
+  applyContactToShareModal(matchedContacts[0] || null);
 
   function renderChips() {
     chipsEl.innerHTML = "";
-    chipContacts.forEach((c) => {
+    matchedContacts.forEach((c) => {
       const isSelected = c.id === selectedId;
       const chip = document.createElement("button");
       chip.type = "button";
@@ -3217,13 +3459,11 @@ function openShareModal(record) {
     });
   }
 
-  if (chipContacts.length > 0) renderChips();
-  shareOverlay.style.display = "flex";
+  if (matchedContacts.length > 0) renderChips();
+  shareOverlay.scrollTop = 0;
+  shareOverlay.style.display = "block";
 }
 
-/* =========================================================
-   화면 상단 안내 바 & 실시간 녹음 자막 UI (명조체 500 굵기 적용)
-========================================================= */
 function drawUI() {
   let barHeight = 68;
   fill(42, 28, 19, 185);
@@ -3323,9 +3563,6 @@ function drawUI() {
   }
 }
 
-/* =========================================================
-   초기 시작 화면 (홈 · 모바일 터치 스크롤 + 큰 십자가 + 야고보서 5:16 + 명조체 500)
-========================================================= */
 function getMobileWarningMessage() {
   if (!IS_SECURE_CONTEXT) {
     return "⚠️ 현재 HTTPS 보안 연결이 아닙니다. 모바일에서는 HTTPS 주소로 접속해야 카메라·음성이 작동합니다.";
@@ -3374,12 +3611,10 @@ function createHomeOverlay() {
         </span>
       </div>
 
-      <!-- 상단 천사 실루엣 장식 -->
       <div style="display: flex; justify-content: center; margin-bottom: 6px; opacity: 0.95;">
         ${getAngelSilhouettesSVG()}
       </div>
 
-      <!-- 중앙 확대된 십자가(빛줄기 없음) & 천사 날개 엠블럼 -->
       <div class="sanctuary-emblem-wrap">
         ${getAngelWingSVG("left")}
         <div class="sanctuary-cross-orb">
@@ -3394,7 +3629,6 @@ function createHomeOverlay() {
 
       <div class="sanctuary-divider">✚</div>
 
-      <!-- 야고보서 5장 16절 -->
       <p style="margin: 0 0 18px; font-size: 13px; font-weight: 500; color: #442d1d; line-height: 1.65; word-break: keep-all;">
         "그러므로 너희 죄를 서로 고백하며 병이 낫기를 위하여 서로 기도하라 의인의 간구는 역사하는 힘이 큼이니라"
         <span style="display: block; margin-top: 5px; font-size: 11.5px; font-weight: bold; color: #633e22;">
@@ -3402,7 +3636,6 @@ function createHomeOverlay() {
         </span>
       </p>
 
-      <!-- 체험 모드 전환 시에만 표시되는 별명 입력칸 -->
       <div id="h-demo-name-wrap" style="display: none; background: #fdf8f0; border: 1px solid #cbb194; border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; text-align: left;">
         <label style="display: block; font-size: 12px; font-weight: bold; color: #5c3d28; margin-bottom: 6px;">체험 별명 (선반 하트 아래에 표시 · 비워두면 '체험자')</label>
         <input id="h-demo-name-input" type="text" autocomplete="off" placeholder="예: 지민, 토끼, 홍길동"
@@ -3415,7 +3648,6 @@ function createHomeOverlay() {
           기도하러 가기
         </button>
 
-        <!-- 통합된 '기도 하트 선반' 버튼 (숫자 없이 양옆 하트 배치) -->
         <button id="h-archive-btn" type="button"
           style="width: 100%; padding: 15px 18px; background: #fdf8f0; color: #3b2618; border: 1.5px solid #bfa181; border-radius: 16px; font-size: 16px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 12px rgba(56, 33, 18, 0.14);">
           <span style="font-size: 18px;">❤️</span>
@@ -3531,9 +3763,6 @@ function updateHomeModelStatus() {
   }
 }
 
-/* =========================================================
-   아카이빙방 화면 (파랑·보라 소매의 두 손과 하트 일러스트 + 반응형 가로 확장)
-========================================================= */
 function createArchiveOverlay() {
   archiveOverlay = document.createElement("div");
   archiveOverlay.className = "prayer-scroll-overlay";
@@ -3564,7 +3793,6 @@ function createArchiveOverlay() {
       </div>
 
       <div style="text-align: center; max-width: 540px; margin: 0 auto 24px;">
-        <!-- 두 손(파란 소매 · 보라 소매)이 하트를 감싸 안은 이타심 일러스트 -->
         <div style="display: flex; justify-content: center; margin-bottom: 4px;">
           ${getHandsHoldingHeartSVG()}
         </div>
@@ -3674,7 +3902,6 @@ function renderArchiveList() {
         continue;
       }
 
-      // 하트 바로 아래에 기도문 주인 표시 + 작은 그림자
       const ownerName = getRecordAuthorName(item);
 
       const heartBtn = document.createElement("button");
@@ -3717,9 +3944,6 @@ function renderArchiveList() {
   }
 }
 
-/* =========================================================
-   아카이빙 상세 보기 모달 (짙은 바깥 카드 + 따뜻한 노란 기도문 본문)
-========================================================= */
 function createArchiveDetailOverlay() {
   archiveDetailOverlay = document.createElement("div");
   archiveDetailOverlay.className = "prayer-scroll-overlay";
@@ -3746,7 +3970,6 @@ function createArchiveDetailOverlay() {
 
       <div id="ad-tags" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 16px;"></div>
 
-      <!-- 기도문이 나오는 부분: 따뜻한 노란 양피지 톤 -->
       <div id="ad-summary" style="background: linear-gradient(180deg, #fff9de 0%, #fcebba 100%); border: 1.5px solid #d9b462; border-radius: 14px; padding: 18px 16px; font-size: 15.5px; font-weight: 500; line-height: 1.65; text-align: left; margin-bottom: 14px; color: #2b1a0e; box-shadow: inset 0 1px 6px rgba(255, 252, 235, 0.85), 0 4px 12px rgba(18, 9, 3, 0.25);"></div>
 
       <details style="text-align: left; font-size: 12px; color: #dec7ad; margin-bottom: 16px;">
@@ -3818,9 +4041,15 @@ function openArchiveDetail(recordId) {
   document.getElementById("ad-header").textContent = item.header;
   document.getElementById("ad-summary").textContent = item.summary;
   document.getElementById("ad-raw").textContent = item.rawText || "(내용 없음)";
-  document.getElementById("ad-share-btn").textContent = IS_MOBILE
-    ? "💌 카톡 · 문자 · 이메일로 보내기"
-    : "📱 문자 QR · 이메일 · 카드 저장";
+  const shareBtn = document.getElementById("ad-share-btn");
+  if (canSendRecord(item)) {
+    shareBtn.style.display = "block";
+    shareBtn.textContent = IS_MOBILE
+      ? "💌 카톡 · 문자 · 이메일로 보내기"
+      : "📱 문자 QR · 이메일 · 카드 저장";
+  } else {
+    shareBtn.style.display = "none";
+  }
 
   const tagsEl = document.getElementById("ad-tags");
   tagsEl.innerHTML = "";
@@ -3842,12 +4071,10 @@ function openArchiveDetail(recordId) {
     tagsEl.appendChild(span);
   });
 
-  archiveDetailOverlay.style.display = "flex";
+  archiveDetailOverlay.scrollTop = 0;
+  archiveDetailOverlay.style.display = "block";
 }
 
-/* =========================================================
-   결과 확인 카드 (아카이빙 상세 팝업과 동일한 짙은 원목 + 연노랑 기도문)
-========================================================= */
 function createResultOverlay() {
   resultOverlay = document.createElement("div");
   resultOverlay.className = "prayer-scroll-overlay";
@@ -3876,7 +4103,6 @@ function createResultOverlay() {
 
       <div id="r-tags" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 16px;"></div>
 
-      <!-- 기도문이 나오는 부분: 따뜻한 노란 양피지 톤 -->
       <div style="text-align: left; margin-bottom: 12px;">
         <textarea id="r-summary-edit" rows="4"
           style="width: 100%; box-sizing: border-box; background: linear-gradient(180deg, #fff9de 0%, #fcebba 100%); border: 1.5px solid #d9b462; border-radius: 14px; padding: 16px; font-size: 15.5px; font-weight: 500; line-height: 1.65; color: #2b1a0e; resize: vertical; font-family: inherit; box-shadow: inset 0 1px 6px rgba(255, 252, 235, 0.85), 0 4px 12px rgba(18, 9, 3, 0.25);"></textarea>
@@ -3973,17 +4199,23 @@ function showResultCard(analysis, savedRecord) {
   if (savedRecord) {
     archiveBadge.style.display = "inline-block";
     archiveBadge.textContent = `✓ ${savedRecord.recordedAtLabel} 선반에 보관 완료`;
-    sendPrompt.style.display = "block";
     summaryEdit.readOnly = false;
     editHint.style.display = "block";
 
-    sendQuestion.textContent = analysis.isSelfPrayer
-      ? "나를 위한 이 기도 마음을 남기거나 카드로 저장할까요?"
-      : `${analysis.targets.join(", ")}에게 이 기도 마음을 보낼까요?`;
-
-    sendYesBtn.textContent = IS_MOBILE
-      ? "예, 카톡 · 문자 · 이메일로 보내기"
-      : "예, 문자 QR · 이메일 · 카드 저장";
+    if (canSendRecord(savedRecord)) {
+      const targetNames = isDemoMode
+        ? analysis.targets.join(", ")
+        : getSendableContactsForRecord(savedRecord)
+            .map((c) => c.name)
+            .join(", ");
+      sendPrompt.style.display = "block";
+      sendQuestion.textContent = `${targetNames}에게 이 기도 마음을 보낼까요?`;
+      sendYesBtn.textContent = IS_MOBILE
+        ? "예, 카톡 · 문자 · 이메일로 보내기"
+        : "예, 문자 QR · 이메일 · 카드 저장";
+    } else {
+      sendPrompt.style.display = "none";
+    }
   } else {
     archiveBadge.style.display = "none";
     sendPrompt.style.display = "none";
@@ -4020,5 +4252,6 @@ function showResultCard(analysis, savedRecord) {
     tagsEl.appendChild(span);
   });
 
-  resultOverlay.style.display = "flex";
+  resultOverlay.scrollTop = 0;
+  resultOverlay.style.display = "block";
 }
