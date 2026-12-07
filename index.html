@@ -21,12 +21,30 @@
         -webkit-touch-callout: none;
         font-family: sans-serif;
       }
+      /* 왼쪽 메뉴 */
+      #menu {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100px;
+        height: 100%;
+        padding: 20px;
+        box-sizing: border-box;
+        background: #fff;
+      }
+      #menu a {
+        display: block;
+        margin-bottom: 10px;
+        cursor: pointer;
+        color: blue;
+      }
+      /* iframe 영역: 메뉴(100px)를 뺀 나머지 화면 전체 */
       #stage {
         position: fixed;
         top: 0;
         right: 0;
         bottom: 0;
-        left: 100px;
+        left: 0px;
         overflow: hidden;
       }
       #viewer {
